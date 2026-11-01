@@ -1,0 +1,5 @@
+ctarget/
+**/*.raw
+**/*.txt
+.git
+.vscode/
