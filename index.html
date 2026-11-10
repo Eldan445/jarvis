@@ -1,0 +1,247 @@
+﻿<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compact — Enterprise Universal Transcoder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        surface: {
+                            base: '#0c0d0e',
+                            card: '#121417',
+                            border: '#1f242d',
+                        }
+                    },
+                    fontFamily: {
+                        mono: ['JetBrains Mono', 'monospace'],
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #0c0d0e; color: #ededed; font-family: 'Inter', sans-serif; }
+        .grid-bg { background-image: radial-gradient(#1f242d 1px, transparent 1px); background-size: 24px 24px; }
+        .glow-emerald { box-shadow: 0 0 20px -5px rgba(16, 185, 129, 0.3); }
+    </style>
+</head>
+<body class="grid-bg min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-black">
+
+    <header class="border-b border-surface-border bg-surface-base/80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="h-7 w-7 rounded-md bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold font-mono text-sm">
+                    ⚡
+                </div>
+                <span class="font-bold text-lg tracking-tight font-mono text-white">COMPACT</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">v1.0-prod</span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-2 text-xs font-mono text-gray-400 border border-surface-border bg-surface-card px-3 py-1.5 rounded-md">
+                    <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>127.0.0.1:8080</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-8 flex-1 w-full space-y-8">
+        
+        <section class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="bg-surface-card border border-surface-border rounded-lg p-5">
+                <div class="text-xs font-mono text-gray-400">ENGINE STATUS</div>
+                <div class="text-2xl font-bold font-mono mt-2 text-emerald-400">ACTIVE</div>
+                <div class="text-xs text-gray-400 mt-1 font-mono">Zstd + Block Quantization</div>
+            </div>
+            <div class="bg-surface-card border border-surface-border rounded-lg p-5">
+                <div class="text-xs font-mono text-gray-400">TARGET EFFICIENCY</div>
+                <div class="text-2xl font-bold font-mono mt-2 text-white">50x+</div>
+                <div class="text-xs text-emerald-400 mt-1 font-mono">Investor Demo Ready</div>
+            </div>
+            <div class="bg-surface-card border border-surface-border rounded-lg p-5">
+                <div class="text-xs font-mono text-gray-400">PROTOCOLS</div>
+                <div class="text-2xl font-bold font-mono mt-2 text-white">REST / MCP</div>
+                <div class="text-xs text-gray-400 mt-1 font-mono">AI Tool Integration</div>
+            </div>
+            <div class="bg-surface-card border border-surface-border rounded-lg p-5">
+                <div class="text-xs font-mono text-gray-400">RECONSTRUCTION</div>
+                <div class="text-2xl font-bold font-mono mt-2 text-emerald-400">Lossless</div>
+                <div class="text-xs text-gray-400 mt-1 font-mono">Byte-for-byte fidelity</div>
+            </div>
+        </section>
+
+        <section class="bg-surface-card border border-surface-border rounded-lg overflow-hidden shadow-2xl">
+            <div class="border-b border-surface-border bg-surface-base px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-semibold text-white">Universal Transcoder Playground</h2>
+                    <p class="text-xs text-gray-400 font-mono mt-0.5">Test real-time compression across text, source code, and video streams</p>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span class="text-xs font-mono text-gray-400">Data Type:</span>
+                    <select id="data-type" onchange="toggleVideoParams()" class="bg-surface-card border border-surface-border text-xs text-white rounded px-2.5 py-1.5 font-mono focus:outline-none focus:border-emerald-500">
+                        <option value="text">Text</option>
+                        <option value="code">Source Code</option>
+                        <option value="video">Video Stream</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="video-params-bar" class="hidden bg-surface-base/40 border-b border-surface-border px-6 py-3 flex items-center space-x-4">
+                <span class="text-xs font-mono text-gray-400">Video Dimensions:</span>
+                <div class="flex items-center space-x-2">
+                    <span class="text-xs font-mono text-gray-500">Width:</span>
+                    <input type="number" id="video-width" value="32" class="w-16 bg-surface-card border border-surface-border text-xs text-white rounded px-2 py-1 font-mono">
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="text-xs font-mono text-gray-500">Height:</span>
+                    <input type="number" id="video-height" value="32" class="w-16 bg-surface-card border border-surface-border text-xs text-white rounded px-2 py-1 font-mono">
+                </div>
+            </div>
+
+            <div class="bg-surface-base/40 border-b border-surface-border px-6 py-3 flex flex-wrap items-center gap-2">
+                <span class="text-xs font-mono text-gray-400 mr-2">Load Preset:</span>
+                <button onclick="loadPreset('text')" class="text-xs font-mono bg-surface-border hover:bg-surface-border/80 text-gray-300 px-3 py-1 rounded transition-colors">Sample Log</button>
+                <button onclick="loadPreset('code')" class="text-xs font-mono bg-surface-border hover:bg-surface-border/80 text-gray-300 px-3 py-1 rounded transition-colors">Rust Code</button>
+                <button onclick="loadPreset('video')" class="text-xs font-mono bg-surface-border hover:bg-surface-border/80 text-gray-300 px-3 py-1 rounded transition-colors">Video Hex Stream</button>
+            </div>
+
+            <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center text-xs font-mono">
+                        <span class="text-gray-400">INPUT PAYLOAD</span>
+                        <span id="input-size" class="text-gray-500">0 Bytes</span>
+                    </div>
+                    <textarea id="input-payload" rows="10" placeholder="Enter payload..."
+                        class="w-full bg-surface-base border border-surface-border rounded-md p-4 text-sm font-mono text-gray-200 focus:outline-none focus:border-emerald-500/50 transition-colors resize-none">[INFO] 2026-11-10 Connection established successfully - session active</textarea>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center text-xs font-mono">
+                        <span class="text-gray-400">TRANSCODER OUTPUT & METRICS</span>
+                        <span id="output-size" class="text-gray-500">0 Bytes</span>
+                    </div>
+                    <div id="output-box" class="w-full h-[230px] bg-surface-base border border-surface-border rounded-md p-4 font-mono text-sm text-emerald-400 overflow-y-auto whitespace-pre-wrap">Ready to execute...</div>
+                </div>
+            </div>
+
+            <div class="border-t border-surface-border px-6 py-4 bg-surface-base/50 flex items-center justify-between">
+                <div class="text-xs font-mono text-gray-400">Endpoint: <span class="text-emerald-400">POST /api/v1/compress</span></div>
+                <div class="flex space-x-3">
+                    <button onclick="executeDecompress()" class="bg-surface-border hover:bg-surface-border/80 text-gray-200 font-semibold text-xs px-4 py-2 rounded-md transition-all font-mono">
+                        Decompress Hex ↺
+                    </button>
+                    <button onclick="executeCompression()" class="bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs px-5 py-2 rounded-md transition-all glow-emerald font-mono">
+                        Compress Payload →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        let lastHexPayload = "";
+
+        const presets = {
+            text: "[INFO] 2026-11-10 Connection established successfully - session active. Query executed in 4ms with 0 errors.",
+            code: "pub fn compute_hash(data: &[u8]) -> u64 { let mut h = 0xcbf29ce484222325u64; for b in data { h ^= *b as u64; h = h.wrapping_mul(0x100000001b3u64); } h }",
+            video: Array.from({length: 2048}, (_, i) => ((i % 255).toString(16).padStart(2, '0'))).join('')
+        };
+
+        function toggleVideoParams() {
+            const dt = document.getElementById('data-type').value;
+            const bar = document.getElementById('video-params-bar');
+            if (dt === 'video') {
+                bar.classList.remove('hidden');
+                loadPreset('video');
+            } else {
+                bar.classList.add('hidden');
+                loadPreset(dt);
+            }
+        }
+
+        function loadPreset(type) {
+            if (presets[type]) {
+                document.getElementById('input-payload').value = presets[type];
+                document.getElementById('input-size').innerText = `${new Blob([presets[type]]).size} Bytes`;
+            }
+        }
+
+        async function executeCompression() {
+            const dataType = document.getElementById('data-type').value;
+            const payload = document.getElementById('input-payload').value;
+            const outputBox = document.getElementById('output-box');
+
+            document.getElementById('input-size').innerText = `${new Blob([payload]).size} Bytes`;
+            outputBox.innerText = "Transcoding payload through Rust backend...";
+
+            let bodyData = { data_type: dataType, payload: payload };
+            if (dataType === 'video') {
+                bodyData.width = parseInt(document.getElementById('video-width').value) || 32;
+                bodyData.height = parseInt(document.getElementById('video-height').value) || 32;
+            }
+
+            try {
+                const response = await fetch('/api/v1/compress', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(bodyData)
+                });
+
+                const resJson = await response.json();
+                if (resJson.status !== "Success") {
+                    throw new Error(resJson.status);
+                }
+
+                lastHexPayload = resJson.compressed_payload_hex;
+
+                outputBox.innerText = `[SUCCESS] Transcoding Complete\n` +
+                    `----------------------------------------\n` +
+                    `Engine         : ${resJson.format_engine}\n` +
+                    `Original Size  : ${resJson.original_size_bytes} Bytes\n` +
+                    `Compressed Size: ${resJson.compressed_size_bytes} Bytes\n` +
+                    `Ratio          : ${resJson.compression_ratio.toFixed(2)}x\n` +
+                    `Details        : ${resJson.recipe_or_preview}\n\n` +
+                    `[HEX PAYLOAD]\n${resJson.compressed_payload_hex.substring(0, 120)}...`;
+
+                document.getElementById('output-size').innerText = `${resJson.compressed_size_bytes} Bytes (Compressed)`;
+
+            } catch (err) {
+                outputBox.innerText = `[ERROR] ${err.message}`;
+            }
+        }
+
+        async function executeDecompress() {
+            const dataType = document.getElementById('data-type').value;
+            const outputBox = document.getElementById('output-box');
+
+            if (!lastHexPayload) {
+                outputBox.innerText = "[ERROR] No compressed hex payload available. Run compression first.";
+                return;
+            }
+
+            outputBox.innerText = "Decompressing hex payload...";
+
+            try {
+                const response = await fetch('/api/v1/decompress', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data_type: dataType, compressed_payload_hex: lastHexPayload })
+                });
+
+                const resJson = await response.json();
+                outputBox.innerText = `[RESTORED OUTPUT]\nStatus: ${resJson.status}\n\n${resJson.restored_data}`;
+            } catch (err) {
+                outputBox.innerText = `[ERROR] ${err.message}`;
+            }
+        }
+    </script>
+</body>
+</html>
