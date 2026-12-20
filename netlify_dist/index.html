@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compact Studio</title>
+  <style>
+    :root {
+      --bg: #0a0a0b;
+      --card: #141416;
+      --surface: #1c1c20;
+      --border: #2a2a30;
+      --text: #f4f4f5;
+      --muted: #9ca3af;
+      --accent: #10b981;
+      --accent-dark: #052e16;
+      --danger: #f87171;
+    }
+
+    body[data-mode="decompress"] {
+      --accent: #38bdf8;
+      --accent-dark: #082f49;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 36px 16px 64px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 0.8rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+
+    .badge.busy .dot { background: #f59e0b; }
+    .badge.error .dot { background: #ef4444; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent);
+    }
+
+    .dropzone strong {
+      display: block;
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .dropzone span {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .selected-file {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    .selected-file .meta {
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .detected-note {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: none;
+    }
+
+    .field {
+      margin-top: 14px;
+      display: none;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .toggle-row {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .toggle-row input {
+      accent-color: var(--accent);
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--accent-dark);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .progress-wrap {
+      margin-top: 16px;
+      display: none;
+    }
+
+    .progress-track {
+      height: 8px;
+      width: 100%;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.12s;
+    }
+
+    .status-text {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .status-text.error {
+      color: var(--danger);
+    }
+
+    .result-box {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: none;
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+
+    .stat small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-bottom: 4px;
+    }
+
+    .stat strong {
+      font-size: 1rem;
+    }
+
+    .result-note {
+      margin: 0 0 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .download-btn {
+      display: inline-block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      padding: 11px 16px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--accent-dark);
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .history {
+      margin-top: 22px;
+    }
+
+    .history h2 {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin: 0 0 10px;
+      font-weight: 600;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .history-info {
+      min-width: 0;
+    }
+
+    .history-name {
+      display: block;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .history-sub {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 2px;
+    }
+
+    .history-dl {
+      color: #f4f4f5;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 7px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .footnote {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 520px) {
+      .result-stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body data-mode="compress">
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Compact Studio</h1>
+        <p>Private in-browser Zstd compression and <code>.cmt</code> restoration—no server required.</p>
+      </div>
+      <div id="statusBadge" class="badge">
+        <span class="dot"></span>
+        <span id="badgeText">In-Browser Engine Ready</span>
+      </div>
+    </header>
+
+    <main class="card">
+      <div class="tabs" role="tablist">
+        <button id="tabCompress" class="tab active" type="button" role="tab" aria-selected="true">
+          Compress
+        </button>
+        <button id="tabDecompress" class="tab" type="button" role="tab" aria-selected="false">
+          Decompress (.cmt)
+        </button>
+      </div>
+
+      <input id="fileInput" type="file" hidden />
+      <div id="dropzone" class="dropzone" tabindex="0">
+        <strong id="dropTitle">Drop a file here or click to browse</strong>
+        <span id="dropSub">Files stay on your device and output a CMT1-compatible .cmt archive</span>
+      </div>
+
+      <div id="selectedFile" class="selected-file">
+        <span id="selectedName"></span>
+        <span id="selectedSize" class="meta"></span>
+      </div>
+      <div id="detectedNote" class="detected-note"></div>
+
+      <div id="outputNameField" class="field">
+        <label for="outputName">Output filename (optional — auto-detected from CMT1 archives)</label>
+        <input id="outputName" type="text" placeholder="e.g. restored.jpeg (only needed for legacy .cmt files)" />
+      </div>
+
+      <label id="directSaveRow" class="toggle-row" style="display: none;">
+        <input id="directSaveToggle" type="checkbox" checked />
+        <span>Stream directly to disk while processing (recommended for large files on Chrome/Edge)</span>
+      </label>
+
+      <button id="actionBtn" class="btn-primary" type="button" disabled>
+        Compress Locally
+      </button>
+
+      <div id="progressWrap" class="progress-wrap">
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <div id="statusText" class="status-text"></div>
+      </div>
+
+      <div id="resultBox" class="result-box">
+        <div class="result-stats">
+          <div class="stat">
+            <small id="statInLabel">Original Size</small>
+            <strong id="statInVal">—</strong>
+          </div>
+          <div class="stat">
+            <small id="statOutLabel">Compressed Size</small>
+            <strong id="statOutVal">—</strong>
+          </div>
+          <div class="stat">
+            <small id="statThirdLabel">Change</small>
+            <strong id="statThirdVal">—</strong>
+          </div>
+        </div>
+        <p id="resultNote" class="result-note"></p>
+        <a id="downloadLink" class="download-btn" href="#">Download File</a>
+      </div>
+
+      <p class="footnote">
+        Everything runs locally in your browser via WebAssembly (Zstandard level 3) so your files are never uploaded anywhere and the app works 24/7. Processes one file at a time. On first use, your browser downloads the WebAssembly module from jsDelivr.
+      </p>
+    </main>
+
+    <section id="historySection" class="history" style="display: none;">
+      <h2>Recent Jobs (This Session)</h2>
+      <div id="historyList" class="history-list"></div>
+    </section>
+  </div>
+
+  <script type="module">
+    const ZSTD_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@hpcc-js/wasm-zstd@1.19.1/+esm';
+    const CMT_MAGIC = [0x43, 0x4d, 0x54, 0x31]; // "CMT1"
+    const MAX_NAME_BYTES = 1024;
+    const CHUNK_SIZE = 1024 * 1024; // 1 MB slices
+    const SUPPORTS_DIRECT_SAVE = typeof window.showSaveFilePicker === 'function';
+
+    const workerSource = [
+      "const ZSTD_URL = '" + ZSTD_MODULE_URL + "';",
+      'let zstdPromise = null;',
+      'let ackResolver = null;',
+      'async function getZstd() {',
+      '  if (!zstdPromise) {',
+      '    zstdPromise = import(ZSTD_URL).then(async (mod) => {',
+      '      if (!mod || !mod.Zstd || typeof mod.Zstd.load !== "function") {',
+      '        throw new Error("Could not load Zstd WebAssembly module.");',
+      '      }',
+      '      return await mod.Zstd.load();',
+      '    });',
+      '  }',
+      '  return await zstdPromise;',
+      '}',
+      'function waitAck() {',
+      '  return new Promise((resolve, reject) => {',
+      '    ackResolver = { resolve, reject };',
+      '  });',
+      '}',
+      'async function emitChunk(bytes) {',
+      '  self.postMessage({ type: "chunk", buffer: bytes.buffer }, [bytes.buffer]);',
+      '  await waitAck();',
+      '}',
+      'self.onmessage = async (e) => {',
+      '  const msg = e.data;',
+      '  if (msg.type === "ack") {',
+      '    if (ackResolver) {',
+      '      const r = ackResolver;',
+      '      ackResolver = null;',
+      '      r.resolve();',
+      '    }',
+      '    return;',
+      '  }',
+      '  if (msg.type === "run") {',
+      '    try {',
+      '      self.postMessage({ type: "stage", text: "Loading Zstd WebAssembly engine..." });',
+      '      const zstd = await getZstd();',
+      '      const file = msg.file;',
+      '      const chunkSize = msg.chunkSize;',
+      '      if (msg.mode === "compress") {',
+      '        self.postMessage({ type: "stage", text: "Compressing locally..." });',
+      '        await emitChunk(new Uint8Array(msg.headerBytes));',
+      '        zstd.resetCompression(3);',
+      '        for (let offset = 0; offset < file.size; offset += chunkSize) {',
+      '          const slice = new Uint8Array(await file.slice(offset, offset + chunkSize).arrayBuffer());',
+      '          const out = zstd.compressChunk(slice);',
+      '          if (out && out.byteLength > 0) {',
+      '            await emitChunk(out.slice());',
+      '          }',
+      '          self.postMessage({',
+      '            type: "progress",',
+      '            processed: Math.min(file.size, offset + slice.byteLength),',
+      '            total: file.size',
+      '          });',
+      '        }',
+      '        const tail = zstd.compressEnd();',
+      '        if (tail && tail.byteLength > 0) {',
+      '          await emitChunk(tail.slice());',
+      '        }',
+      '        self.postMessage({ type: "done" });',
+      '      } else {',
+      '        self.postMessage({ type: "stage", text: "Decompressing locally..." });',
+      '        const dataOffset = msg.dataOffset || 0;',
+      '        const total = Math.max(0, file.size - dataOffset);',
+      '        zstd.resetDecompression();',
+      '        for (let offset = dataOffset; offset < file.size; offset += chunkSize) {',
+      '          const slice = new Uint8Array(await file.slice(offset, offset + chunkSize).arrayBuffer());',
+      '          const out = zstd.decompressChunk(slice);',
+      '          if (out && out.byteLength > 0) {',
+      '            await emitChunk(out.slice());',
+      '          }',
+      '          self.postMessage({',
+      '            type: "progress",',
+      '            processed: Math.min(total, (offset - dataOffset) + slice.byteLength),',
+      '            total: total',
+      '          });',
+      '        }',
+      '        const tail = zstd.decompressEnd();',
+      '        if (tail && tail.byteLength > 0) {',
+      '          await emitChunk(tail.slice());',
+      '        }',
+      '        self.postMessage({ type: "done" });',
+      '      }',
+      '    } catch (err) {',
+      '      ackResolver = null;',
+      '      self.postMessage({ type: "error", message: (err && err.message) ? err.message : String(err) });',
+      '    }',
+      '  }',
+      '};'
+    ].join('\n');
+
+    let worker = null;
+    let mode = 'compress';
+    let currentFile = null;
+    let cmtInfo = null;
+    let busy = false;
+
+    const statusBadge = document.getElementById('statusBadge');
+    const badgeText = document.getElementById('badgeText');
+    const tabCompress = document.getElementById('tabCompress');
+    const tabDecompress = document.getElementById('tabDecompress');
+    const fileInput = document.getElementById('fileInput');
+    const dropzone = document.getElementById('dropzone');
+    const dropTitle = document.getElementById('dropTitle');
+    const dropSub = document.getElementById('dropSub');
+    const selectedFile = document.getElementById('selectedFile');
+    const selectedName = document.getElementById('selectedName');
+    const selectedSize = document.getElementById('selectedSize');
+    const detectedNote = document.getElementById('detectedNote');
+    const outputNameField = document.getElementById('outputNameField');
+    const outputNameInput = document.getElementById('outputName');
+    const directSaveRow = document.getElementById('directSaveRow');
+    const directSaveToggle = document.getElementById('directSaveToggle');
+    const actionBtn = document.getElementById('actionBtn');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressFill = document.getElementById('progressFill');
+    const statusText = document.getElementById('statusText');
+    const resultBox = document.getElementById('resultBox');
+    const statInLabel = document.getElementById('statInLabel');
+    const statOutLabel = document.getElementById('statOutLabel');
+    const statThirdLabel = document.getElementById('statThirdLabel');
+    const statInVal = document.getElementById('statInVal');
+    const statOutVal = document.getElementById('statOutVal');
+    const statThirdVal = document.getElementById('statThirdVal');
+    const resultNote = document.getElementById('resultNote');
+    const downloadLink = document.getElementById('downloadLink');
+    const historySection = document.getElementById('historySection');
+    const historyList = document.getElementById('historyList');
+
+    if (SUPPORTS_DIRECT_SAVE) {
+      directSaveRow.style.display = 'flex';
+    } else {
+      directSaveToggle.checked = false;
+    }
+
+    function getWorker() {
+      if (!worker) {
+        const blobUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
+        worker = new Worker(blobUrl, { type: 'module' });
+      }
+      return worker;
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      const units = ['KB', 'MB', 'GB', 'TB'];
+      let val = bytes / 1024;
+      let idx = 0;
+      while (val >= 1024 && idx < units.length - 1) {
+        val /= 1024;
+        idx++;
+      }
+      return val.toFixed(2) + ' ' + units[idx];
+    }
+
+    function truncateUtf8(str, maxBytes) {
+      const encoder = new TextEncoder();
+      let result = '';
+      let used = 0;
+      for (const ch of str) {
+        const len = encoder.encode(ch).length;
+        if (used + len > maxBytes) break;
+        result += ch;
+        used += len;
+      }
+      return result;
+    }
+
+    function sanitizeFilename(raw) {
+      const parts = String(raw || '').split(/[\\/]/);
+      const base = parts[parts.length - 1] || '';
+      const forbidden = new Set(['<', '>', ':', '"', '/', '\\', '|', '?', '*']);
+      let cleaned = '';
+      for (const ch of base) {
+        const code = ch.charCodeAt(0);
+        if (code <= 0x1f || code === 0x7f || forbidden.has(ch)) continue;
+        cleaned += ch;
+      }
+      const trimmed = cleaned.trim().replace(/\.+$/, '');
+      const limited = truncateUtf8(trimmed, MAX_NAME_BYTES).trim().replace(/\.+$/, '');
+      if (!limited || limited === '.' || limited === '..') return 'file.bin';
+      return limited;
+    }
+
+    function legacyOutputName(uploaded) {
+      const base = sanitizeFilename(uploaded);
+      const dot = base.lastIndexOf('.');
+      let stripped = base;
+      if (dot > 0 && base.slice(dot + 1).toLowerCase() === 'cmt') {
+        stripped = base.slice(0, dot);
+      } else if (dot === 0 && base.slice(1).toLowerCase() === 'cmt') {
+        stripped = 'restored_file';
+      }
+      return stripped.includes('.')
+        ? sanitizeFilename(stripped)
+        : sanitizeFilename(stripped + '_restored.bin');
+    }
+
+    function makeCmt1Header(filename) {
+      const nameBytes = new TextEncoder().encode(filename);
+      const header = new Uint8Array(6 + nameBytes.length);
+      header[0] = CMT_MAGIC[0];
+      header[1] = CMT_MAGIC[1];
+      header[2] = CMT_MAGIC[2];
+      header[3] = CMT_MAGIC[3];
+      header[4] = nameBytes.length & 0xff;
+      header[5] = (nameBytes.length >> 8) & 0xff;
+      header.set(nameBytes, 6);
+      return header;
+    }
+
+    async function peekCmtHeader(file) {
+      const peekLen = Math.min(file.size, 6 + MAX_NAME_BYTES);
+      const bytes = new Uint8Array(await file.slice(0, peekLen).arrayBuffer());
+      const hasMagic =
+        bytes.length >= 4 &&
+        bytes[0] === CMT_MAGIC[0] &&
+        bytes[1] === CMT_MAGIC[1] &&
+        bytes[2] === CMT_MAGIC[2] &&
+        bytes[3] === CMT_MAGIC[3];
+
+      if (!hasMagic) {
+        return {
+          legacy: true,
+          filename: legacyOutputName(file.name),
+          dataOffset: 0
+        };
+      }
+
+      if (bytes.length < 6) {
+        throw new Error('Truncated CMT1 header.');
+      }
+      const nameLen = bytes[4] | (bytes[5] << 8);
+      if (nameLen === 0 || nameLen > MAX_NAME_BYTES) {
+        throw new Error('Invalid filename length in CMT1 header.');
+      }
+      if (bytes.length < 6 + nameLen) {
+        throw new Error('Truncated filename in CMT1 header.');
+      }
+      const rawName = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(6, 6 + nameLen));
+      return {
+        legacy: false,
+        filename: sanitizeFilename(rawName),
+        dataOffset: 6 + nameLen
+      };
+    }
+
+    function setBadge(state, text) {
+      statusBadge.className = 'badge' + (state ? ' ' + state : '');
+      badgeText.textContent = text;
+    }
+
+    function setMode(nextMode) {
+      if (busy) return;
+      mode = nextMode;
+      document.body.dataset.mode = mode;
+
+      const isComp = mode === 'compress';
+      tabCompress.classList.toggle('active', isComp);
+      tabDecompress.classList.toggle('active', !isComp);
+      tabCompress.setAttribute('aria-selected', String(isComp));
+      tabDecompress.setAttribute('aria-selected', String(!isComp));
+
+      fileInput.accept = isComp ? '' : '.cmt';
+      dropTitle.textContent = isComp
+        ? 'Drop a file here or click to browse'
+        : 'Drop a .cmt archive here or click to browse';
+      dropSub.textContent = isComp
+        ? 'Files stay on your device and output a CMT1-compatible .cmt archive'
+        : 'Automatically restores original filenames from CMT1 archives';
+      outputNameField.style.display = isComp ? 'none' : 'block';
+      actionBtn.textContent = isComp ? 'Compress Locally' : 'Decompress Locally';
+
+      currentFile = null;
+      cmtInfo = null;
+      fileInput.value = '';
+      selectedFile.style.display = 'none';
+      detectedNote.style.display = 'none';
+      actionBtn.disabled = true;
+      resultBox.style.display = 'none';
+      progressWrap.style.display = 'none';
+      statusText.classList.remove('error');
+    }
+
+    async function pickFile(file) {
+      if (!file || busy) return;
+      currentFile = file;
+      cmtInfo = null;
+      selectedName.textContent = file.name;
+      selectedSize.textContent = formatBytes(file.size);
+      selectedFile.style.display = 'flex';
+      detectedNote.style.display = 'none';
+      resultBox.style.display = 'none';
+      progressWrap.style.display = 'none';
+      statusText.classList.remove('error');
+
+      if (mode === 'decompress') {
+        if (file.size === 0) {
+          actionBtn.disabled = true;
+          progressWrap.style.display = 'block';
+          statusText.classList.add('error');
+          statusText.textContent = 'Selected .cmt file is empty.';
+          return;
+        }
+        try {
+          cmtInfo = await peekCmtHeader(file);
+          detectedNote.style.display = 'block';
+          detectedNote.textContent = cmtInfo.legacy
+            ? 'Legacy .cmt detected (no embedded filename). Default output: ' + cmtInfo.filename
+            : 'CMT1 header detected — original filename: ' + cmtInfo.filename;
+          actionBtn.disabled = false;
+        } catch (err) {
+          actionBtn.disabled = true;
+          progressWrap.style.display = 'block';
+          statusText.classList.add('error');
+          statusText.textContent = (err && err.message) ? err.message : 'Invalid .cmt header.';
+        }
+      } else {
+        actionBtn.disabled = false;
+      }
+    }
+
+    function addHistoryItem(itemMode, outputName, inputSize, outputSize, downloadUrl) {
+      historySection.style.display = 'block';
+      const row = document.createElement('div');
+      row.className = 'history-item';
+
+      const info = document.createElement('div');
+      info.className = 'history-info';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'history-name';
+      nameEl.textContent = outputName;
+
+      const subEl = document.createElement('div');
+      subEl.className = 'history-sub';
+      const label = itemMode === 'compress' ? 'Compressed' : 'Decompressed';
+      subEl.textContent = label + ' · ' + formatBytes(inputSize) + ' → ' + formatBytes(outputSize);
+
+      info.appendChild(nameEl);
+      info.appendChild(subEl);
+      row.appendChild(info);
+
+      if (downloadUrl) {
+        const dl = document.createElement('a');
+        dl.className = 'history-dl';
+        dl.href = downloadUrl;
+        dl.download = outputName;
+        dl.textContent = 'Download';
+        row.appendChild(dl);
+      } else {
+        const savedTag = document.createElement('span');
+        savedTag.className = 'history-sub';
+        savedTag.textContent = 'Saved to disk';
+        row.appendChild(savedTag);
+      }
+
+      historyList.prepend(row);
+    }
+
+    tabCompress.addEventListener('click', () => setMode('compress'));
+    tabDecompress.addEventListener('click', () => setMode('decompress'));
+
+    dropzone.addEventListener('click', () => {
+      if (!busy) fileInput.click();
+    });
+    dropzone.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && !busy) {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    fileInput.addEventListener('change', () => pickFile(fileInput.files[0]));
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (!busy) dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        pickFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    actionBtn.addEventListener('click', async () => {
+      if (!currentFile || busy) return;
+
+      if (currentFile.size === 0) {
+        progressWrap.style.display = 'block';
+        statusText.classList.add('error');
+        statusText.textContent = 'Selected file is empty.';
+        return;
+      }
+
+      const itemMode = mode;
+      const customName = outputNameInput.value.trim();
+      const targetName = itemMode === 'compress'
+        ? sanitizeFilename(currentFile.name) + '.cmt'
+        : (customName ? sanitizeFilename(customName) : cmtInfo.filename);
+
+      const useDirectSave = SUPPORTS_DIRECT_SAVE && directSaveToggle.checked;
+      let writable = null;
+      let blobParts = [];
+
+      if (useDirectSave) {
+        try {
+          const handle = await window.showSaveFilePicker({ suggestedName: targetName });
+          writable = await handle.createWritable();
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            progressWrap.style.display = 'block';
+            statusText.classList.remove('error');
+            statusText.textContent = 'Save cancelled.';
+            return;
+          }
+          progressWrap.style.display = 'block';
+          statusText.classList.add('error');
+          statusText.textContent = 'Could not open destination file: ' + (err.message || err);
+          return;
+        }
+      }
+
+      busy = true;
+      actionBtn.disabled = true;
+      resultBox.style.display = 'none';
+      progressWrap.style.display = 'block';
+      progressFill.style.width = '0%';
+      statusText.classList.remove('error');
+      statusText.textContent = 'Starting...';
+      setBadge('busy', 'Processing...');
+
+      let outputSize = 0;
+      const activeWorker = getWorker();
+
+      try {
+        await new Promise((resolve, reject) => {
+          const cleanup = () => {
+            activeWorker.onmessage = null;
+            activeWorker.onerror = null;
+          };
+
+          activeWorker.onerror = (evt) => {
+            cleanup();
+            reject(new Error((evt && evt.message) || 'Worker failed to start.'));
+          };
+
+          activeWorker.onmessage = async (evt) => {
+            const msg = evt.data;
+            if (msg.type === 'stage') {
+              statusText.textContent = msg.text;
+              return;
+            }
+            if (msg.type === 'progress') {
+              const pct = msg.total > 0 ? Math.min(100, Math.round((msg.processed / msg.total) * 100)) : 100;
+              progressFill.style.width = pct + '%';
+              const verb = itemMode === 'compress' ? 'Compressing' : 'Decompressing';
+              statusText.textContent = verb + ' ' + pct + '% (' + formatBytes(msg.processed) + ' / ' + formatBytes(msg.total) + ')...';
+              return;
+            }
+            if (msg.type === 'chunk') {
+              const chunk = new Uint8Array(msg.buffer);
+              outputSize += chunk.byteLength;
+              try {
+                if (writable) {
+                  await writable.write(chunk);
+                } else {
+                  blobParts.push(chunk);
+                }
+                activeWorker.postMessage({ type: 'ack' });
+              } catch (writeErr) {
+                cleanup();
+                reject(writeErr);
+              }
+              return;
+            }
+            if (msg.type === 'done') {
+              cleanup();
+              resolve();
+              return;
+            }
+            if (msg.type === 'error') {
+              cleanup();
+              reject(new Error(msg.message));
+            }
+          };
+
+          if (itemMode === 'compress') {
+            const header = makeCmt1Header(sanitizeFilename(currentFile.name));
+            activeWorker.postMessage({
+              type: 'run',
+              mode: 'compress',
+              file: currentFile,
+              chunkSize: CHUNK_SIZE,
+              headerBytes: header.buffer
+            }, [header.buffer]);
+          } else {
+            activeWorker.postMessage({
+              type: 'run',
+              mode: 'decompress',
+              file: currentFile,
+              chunkSize: CHUNK_SIZE,
+              dataOffset: cmtInfo.dataOffset
+            });
+          }
+        });
+
+        let downloadUrl = null;
+        if (writable) {
+          await writable.close();
+          writable = null;
+        } else {
+          const blob = new Blob(blobParts, { type: 'application/octet-stream' });
+          blobParts = [];
+          downloadUrl = URL.createObjectURL(blob);
+        }
+
+        progressFill.style.width = '100%';
+        setBadge('', 'In-Browser Engine Ready');
+
+        if (itemMode === 'compress') {
+          const ratio = (1 - outputSize / currentFile.size) * 100;
+          statInLabel.textContent = 'Original Size';
+          statOutLabel.textContent = 'Compressed Size';
+          statThirdLabel.textContent = 'Change';
+          statInVal.textContent = formatBytes(currentFile.size);
+          statOutVal.textContent = formatBytes(outputSize);
+          statThirdVal.textContent = ratio >= 0
+            ? '-' + ratio.toFixed(1) + '%'
+            : '+' + Math.abs(ratio).toFixed(1) + '%';
+          resultNote.textContent = writable === null && !downloadUrl
+            ? 'Saved ' + targetName + ' directly to your device with the original filename embedded.'
+            : 'Ready as ' + targetName + '. Original filename is stored inside for easy decompression.';
+          statusText.textContent = 'Compression complete.';
+        } else {
+          statInLabel.textContent = 'Archive Size';
+          statOutLabel.textContent = 'Restored Size';
+          statThirdLabel.textContent = 'Format';
+          statInVal.textContent = formatBytes(currentFile.size);
+          statOutVal.textContent = formatBytes(outputSize);
+          statThirdVal.textContent = cmtInfo.legacy ? 'Legacy .cmt' : 'CMT1';
+          resultNote.textContent = cmtInfo.legacy
+            ? 'Restored legacy archive as ' + targetName + '.'
+            : 'Restored original file: ' + targetName + '.';
+          statusText.textContent = 'Decompression complete.';
+        }
+
+        if (downloadUrl) {
+          downloadLink.style.display = 'inline-block';
+          downloadLink.href = downloadUrl;
+          downloadLink.download = targetName;
+          downloadLink.textContent = 'Download ' + targetName;
+        } else {
+          downloadLink.style.display = 'none';
+        }
+
+        resultBox.style.display = 'block';
+        addHistoryItem(itemMode, targetName, currentFile.size, outputSize, downloadUrl);
+      } catch (err) {
+        if (writable) {
+          await writable.abort().catch(() => {});
+          writable = null;
+        }
+        blobParts = [];
+        setBadge('error', 'Operation Failed');
+        statusText.classList.add('error');
+        statusText.textContent = (err && err.message) ? err.message : 'Operation failed.';
+      } finally {
+        busy = false;
+        actionBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
