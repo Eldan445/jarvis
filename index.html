@@ -1,193 +1,709 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Compact Studio — Storage & Transcoder Platform</title>
-    <style>
-        :root {
-            --bg-base: #121212;
-            --bg-surface: #1e1e1e;
-            --bg-card: #252525;
-            --border-color: #333333;
-            --accent-green: #3ecf8e;
-            --accent-green-hover: #34b27b;
-            --text-main: #ededed;
-            --text-muted: #888888;
-            --sidebar-width: 240px;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compact Studio</title>
+  <style>
+    :root {
+      --bg: #0a0a0b;
+      --card: #141416;
+      --surface: #1c1c20;
+      --border: #2a2a30;
+      --text: #f4f4f5;
+      --muted: #9ca3af;
+      --accent: #10b981;
+      --accent-dark: #052e16;
+      --danger: #f87171;
+    }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-        body { background-color: var(--bg-base); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+    body[data-mode="decompress"] {
+      --accent: #38bdf8;
+      --accent-dark: #082f49;
+    }
 
-        /* Sidebar */
-        aside { width: var(--sidebar-width); background-color: var(--bg-surface); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; }
-        .sidebar-header { padding: 1.5rem; font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--border-color); }
-        .sidebar-header span { color: var(--accent-green); }
-        .nav-links { list-style: none; padding: 1rem 0; flex: 1; }
-        .nav-links li { padding: 0.75rem 1.5rem; color: var(--text-muted); cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; gap: 0.75rem; transition: all 0.2s; }
-        .nav-links li:hover, .nav-links li.active { background-color: rgba(62, 207, 142, 0.08); color: var(--accent-green); border-left: 3px solid var(--accent-green); }
+    * { box-sizing: border-box; }
 
-        /* Main Content */
-        main { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
-        header { height: 60px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; background-color: var(--bg-surface); }
-        .project-badge { background: rgba(62, 207, 142, 0.1); color: var(--accent-green); padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 36px 16px 64px;
+    }
 
-        .content-body { padding: 2rem; max-width: 1200px; width: 100%; margin: 0 auto; }
-        
-        /* Stats Grid */
-        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 2rem; }
-        .stat-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 1.5rem; }
-        .stat-title { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.5rem; }
-        .stat-value { font-size: 1.5rem; font-weight: 600; }
+    .container {
+      width: 100%;
+      max-width: 720px;
+    }
 
-        /* Dual Upload Grid */
-        .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
-        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 1.5rem; }
-        .card h3 { margin-bottom: 1rem; font-size: 1.1rem; }
-        
-        .upload-zone { border: 2px dashed var(--border-color); border-radius: 6px; padding: 1.5rem; text-align: center; cursor: pointer; transition: border-color 0.2s; background: rgba(0,0,0,0.1); }
-        .upload-zone:hover { border-color: var(--accent-green); }
-        
-        input[type="file"] { display: none; }
-        .btn-upload { background-color: var(--accent-green); color: #121212; border: none; padding: 0.5rem 1rem; border-radius: 4px; font-weight: 600; cursor: pointer; transition: background 0.2s; margin-top: 0.75rem; }
-        .btn-upload:hover { background-color: var(--accent-green-hover); }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
 
-        /* Table */
-        table { width: 100%; border-collapse: collapse; margin-top: 1rem; text-align: left; font-size: 0.9rem; }
-        th, td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-color); }
-        th { color: var(--text-muted); font-weight: 600; }
-        tr:hover { background-color: rgba(255,255,255,0.02); }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
 
-        #statusLog { margin-top: 1rem; font-size: 0.85rem; color: var(--accent-green); }
-    </style>
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 0.8rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #6b7280;
+    }
+
+    .badge.online .dot { background: #10b981; }
+    .badge.offline .dot { background: #ef4444; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent);
+    }
+
+    .dropzone strong {
+      display: block;
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .dropzone span {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .selected-file {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    .selected-file .meta {
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .field {
+      margin-top: 14px;
+      display: none;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--accent-dark);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .progress-wrap {
+      margin-top: 16px;
+      display: none;
+    }
+
+    .progress-track {
+      height: 8px;
+      width: 100%;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s;
+    }
+
+    .status-text {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .status-text.error {
+      color: var(--danger);
+    }
+
+    .result-box {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: none;
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+
+    .stat small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-bottom: 4px;
+    }
+
+    .stat strong {
+      font-size: 1rem;
+    }
+
+    .result-note {
+      margin: 0 0 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .download-btn {
+      display: inline-block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      padding: 11px 16px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--accent-dark);
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .history {
+      margin-top: 22px;
+    }
+
+    .history h2 {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin: 0 0 10px;
+      font-weight: 600;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .history-info {
+      min-width: 0;
+    }
+
+    .history-name {
+      display: block;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .history-sub {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 2px;
+    }
+
+    .history-dl {
+      color: #f4f4f5;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 7px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .footnote {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 520px) {
+      .result-stats { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
-<body>
+<body data-mode="compress">
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Compact Studio</h1>
+        <p>Compress files into <code>.cmt</code> or restore them back—all in one place.</p>
+      </div>
+      <div id="healthBadge" class="badge">
+        <span class="dot"></span>
+        <span id="healthText">Checking engine...</span>
+      </div>
+    </header>
 
-    <!-- Sidebar -->
-    <aside>
-        <div class="sidebar-header">
-            <span>⚡</span> Compact Studio
+    <main class="card">
+      <div class="tabs" role="tablist">
+        <button id="tabCompress" class="tab active" type="button" role="tab" aria-selected="true">
+          Compress
+        </button>
+        <button id="tabDecompress" class="tab" type="button" role="tab" aria-selected="false">
+          Decompress (.cmt)
+        </button>
+      </div>
+
+      <input id="fileInput" type="file" hidden />
+      <div id="dropzone" class="dropzone" tabindex="0">
+        <strong id="dropTitle">Drop a file here or click to browse</strong>
+        <span id="dropSub">Outputs a downloadable .cmt archive with the original filename preserved</span>
+      </div>
+
+      <div id="selectedFile" class="selected-file">
+        <span id="selectedName"></span>
+        <span id="selectedSize" class="meta"></span>
+      </div>
+
+      <div id="outputNameField" class="field">
+        <label for="outputName">Output filename (optional — auto-detected from newer .cmt files)</label>
+        <input id="outputName" type="text" placeholder="e.g. restored.jpeg (only needed for older .cmt files)" />
+      </div>
+
+      <button id="actionBtn" class="btn-primary" type="button" disabled>
+        Compress &amp; Prepare Download
+      </button>
+
+      <div id="progressWrap" class="progress-wrap">
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
         </div>
-        <ul class="nav-links">
-            <li class="active">📁 Storage Buckets</li>
-            <li onclick="alert('Database schema & .cmt metadata tables')">🗄️ Metadata Table</li>
-            <li onclick="alert('Server logs streaming live from Rust backend')">📜 Engine Logs</li>
-            <li onclick="alert('Render 24/7 Deployment Settings')">⚙️ Settings</li>
-        </ul>
-    </aside>
+        <div id="statusText" class="status-text"></div>
+      </div>
 
-    <!-- Main Content -->
-    <main>
-        <header>
-            <h2>Storage / <span>archives.cmt</span></h2>
-            <div class="project-badge">Production Engine</div>
-        </header>
-
-        <div class="content-body">
-            <!-- Metrics -->
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-title">Total Processed Payloads</div>
-                    <div class="stat-value" id="fileCount">0</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-title">Compression Ratio</div>
-                    <div class="stat-value" id="avgRatio">--</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-title">Engine Status</div>
-                    <div class="stat-value" style="color: var(--accent-green); font-size: 1.1rem; margin-top: 5px;">🟢 Online (Zstd)</div>
-                </div>
-            </div>
-
-            <!-- Dual Upload Section -->
-            <div class="upload-grid">
-                <!-- Single Files / Movies / PDFs -->
-                <div class="card">
-                    <h3>🎬 Transcode Files & Movies</h3>
-                    <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
-                        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.5rem;">Select movies (.mkv, .mp4), videos, or PDFs</p>
-                        <button class="btn-upload">Browse Files</button>
-                        <input type="file" id="fileInput" multiple onchange="handleFileSelect(this)">
-                    </div>
-                </div>
-
-                <!-- Folders -->
-                <div class="card">
-                    <h3>📁 Transcode Folders</h3>
-                    <div class="upload-zone" onclick="document.getElementById('folderInput').click()">
-                        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.5rem;">Select an entire directory / folder</p>
-                        <button class="btn-upload">Browse Folders</button>
-                        <input type="file" id="folderInput" webkitdirectory directory multiple onchange="handleFileSelect(this)">
-                    </div>
-                </div>
-            </div>
-
-            <div id="statusLog" style="margin-bottom: 1.5rem; font-weight: 500;"></div>
-
-            <!-- Bucket Table -->
-            <div class="card">
-                <h3>Bucket Objects (.cmt Containers)</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Object Name</th>
-                            <th>Original Size</th>
-                            <th>Compressed Size</th>
-                            <th>Savings</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody id="archiveTable">
-                        <tr>
-                            <td colspan="5" style="text-align: center; color: var(--text-muted);">No recent uploads in this session.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+      <div id="resultBox" class="result-box">
+        <div class="result-stats">
+          <div class="stat">
+            <small id="statInLabel">Original Size</small>
+            <strong id="statInVal">—</strong>
+          </div>
+          <div class="stat">
+            <small id="statOutLabel">Compressed Size</small>
+            <strong id="statOutVal">—</strong>
+          </div>
+          <div class="stat">
+            <small id="statThirdLabel">Space Saved</small>
+            <strong id="statThirdVal">—</strong>
+          </div>
         </div>
+        <p id="resultNote" class="result-note"></p>
+        <a id="downloadLink" class="download-btn" href="#">Download File</a>
+      </div>
+
+      <p class="footnote">
+        Downloads stay available for 2 hours on the server. This workspace processes one file at a time (already-compressed media like <code>.mkv</code> or <code>.jpeg</code> may shrink very little or add a few bytes for the filename header).
+      </p>
     </main>
 
-    <script>
-        async function handleFileSelect(input) {
-            if (input.files.length === 0) return;
+    <section id="historySection" class="history" style="display: none;">
+      <h2>Recent Jobs (This Session)</h2>
+      <div id="historyList" class="history-list"></div>
+    </section>
+  </div>
 
-            const formData = new FormData();
-            for (let i = 0; i < input.files.length; i++) {
-                formData.append('file', input.files[i]);
-            }
+  <script>
+    // If hosting index.html separately on Netlify, set this to your live backend URL,
+    // e.g. 'https://your-backend.onrender.com' (no trailing slash).
+    const API_BASE_URL = '';
 
-            const statusLog = document.getElementById('statusLog');
-            statusLog.innerHTML = '⚡ Transcoding payload and compressing via Zstd (large files may take a moment)...';
+    let mode = 'compress';
+    let currentFile = null;
+    let busy = false;
 
-            try {
-                const response = await fetch('/api/compress', {
-                    method: 'POST',
-                    body: formData
-                });
-                
-                const data = await response.json();
-                
-                statusLog.innerHTML = `Success! Compressed ${data.filename} into archive.cmt`;
+    const tabCompress = document.getElementById('tabCompress');
+    const tabDecompress = document.getElementById('tabDecompress');
+    const fileInput = document.getElementById('fileInput');
+    const dropzone = document.getElementById('dropzone');
+    const dropTitle = document.getElementById('dropTitle');
+    const dropSub = document.getElementById('dropSub');
+    const selectedFile = document.getElementById('selectedFile');
+    const selectedName = document.getElementById('selectedName');
+    const selectedSize = document.getElementById('selectedSize');
+    const outputNameField = document.getElementById('outputNameField');
+    const outputNameInput = document.getElementById('outputName');
+    const actionBtn = document.getElementById('actionBtn');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressFill = document.getElementById('progressFill');
+    const statusText = document.getElementById('statusText');
+    const resultBox = document.getElementById('resultBox');
+    const statInLabel = document.getElementById('statInLabel');
+    const statOutLabel = document.getElementById('statOutLabel');
+    const statThirdLabel = document.getElementById('statThirdLabel');
+    const statInVal = document.getElementById('statInVal');
+    const statOutVal = document.getElementById('statOutVal');
+    const statThirdVal = document.getElementById('statThirdVal');
+    const resultNote = document.getElementById('resultNote');
+    const downloadLink = document.getElementById('downloadLink');
+    const historySection = document.getElementById('historySection');
+    const historyList = document.getElementById('historyList');
+    const healthBadge = document.getElementById('healthBadge');
+    const healthText = document.getElementById('healthText');
 
-                document.getElementById('fileCount').innerText = '1';
-                document.getElementById('avgRatio').innerText = `${(data.ratio * 100).toFixed(1)}%`;
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      const units = ['KB', 'MB', 'GB', 'TB'];
+      let val = bytes / 1024;
+      let idx = 0;
+      while (val >= 1024 && idx < units.length - 1) {
+        val /= 1024;
+        idx++;
+      }
+      return `${val.toFixed(2)} ${units[idx]}`;
+    }
 
-                const table = document.getElementById('archiveTable');
-                table.innerHTML = `
-                    <tr>
-                        <td><strong>${data.filename}</strong></td>
-                        <td>${(data.original_size / (1024 * 1024)).toFixed(2)} MB</td>
-                        <td>${(data.compressed_size / (1024 * 1024)).toFixed(2)} MB</td>
-                        <td style="color: var(--accent-green); font-weight: 600;">${(data.ratio * 100).toFixed(1)}%</td>
-                        <td><span style="background: rgba(62,207,142,0.1); color: var(--accent-green); padding: 2px 8px; border-radius: 4px; font-size: 0.75rem;">Stored</span></td>
-                    </tr>
-                `;
-            } catch (err) {
-                statusLog.innerHTML = '<span style="color: #ff5555;">Error: Compression failed or server disconnected. Check terminal for details.</span>';
-            }
+    function setMode(nextMode) {
+      if (busy) return;
+      mode = nextMode;
+      document.body.dataset.mode = mode;
+
+      const isComp = mode === 'compress';
+      tabCompress.classList.toggle('active', isComp);
+      tabDecompress.classList.toggle('active', !isComp);
+      tabCompress.setAttribute('aria-selected', String(isComp));
+      tabDecompress.setAttribute('aria-selected', String(!isComp));
+
+      fileInput.accept = isComp ? '' : '.cmt';
+      dropTitle.textContent = isComp
+        ? 'Drop a file here or click to browse'
+        : 'Drop a .cmt archive here or click to browse';
+      dropSub.textContent = isComp
+        ? 'Outputs a downloadable .cmt archive with the original filename preserved'
+        : 'Automatically restores the original filename for newly compressed .cmt files';
+      outputNameField.style.display = isComp ? 'none' : 'block';
+      actionBtn.textContent = isComp
+        ? 'Compress & Prepare Download'
+        : 'Decompress & Prepare Download';
+
+      currentFile = null;
+      fileInput.value = '';
+      selectedFile.style.display = 'none';
+      actionBtn.disabled = true;
+      resultBox.style.display = 'none';
+      progressWrap.style.display = 'none';
+      statusText.classList.remove('error');
+    }
+
+    function pickFile(file) {
+      if (!file || busy) return;
+      currentFile = file;
+      selectedName.textContent = file.name;
+      selectedSize.textContent = formatBytes(file.size);
+      selectedFile.style.display = 'flex';
+      actionBtn.disabled = false;
+      resultBox.style.display = 'none';
+      progressWrap.style.display = 'none';
+      statusText.classList.remove('error');
+    }
+
+    function addHistoryItem(itemMode, data, fullDownloadUrl) {
+      historySection.style.display = 'block';
+      const row = document.createElement('div');
+      row.className = 'history-item';
+
+      const info = document.createElement('div');
+      info.className = 'history-info';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'history-name';
+      nameEl.textContent = data.download_name;
+
+      const subEl = document.createElement('div');
+      subEl.className = 'history-sub';
+      const label = itemMode === 'compress' ? 'Compressed' : 'Decompressed';
+      subEl.textContent = `${label} · ${formatBytes(data.input_size)} → ${formatBytes(data.output_size)}`;
+
+      info.appendChild(nameEl);
+      info.appendChild(subEl);
+
+      const dl = document.createElement('a');
+      dl.className = 'history-dl';
+      dl.href = fullDownloadUrl;
+      dl.textContent = 'Download';
+
+      row.appendChild(info);
+      row.appendChild(dl);
+      historyList.prepend(row);
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/health`);
+        if (res.ok) {
+          healthBadge.className = 'badge online';
+          healthText.textContent = 'Engine Online';
+        } else {
+          throw new Error('non-200');
         }
-    </script>
+      } catch {
+        healthBadge.className = 'badge offline';
+        healthText.textContent = 'Engine Offline';
+      }
+    }
+
+    tabCompress.addEventListener('click', () => setMode('compress'));
+    tabDecompress.addEventListener('click', () => setMode('decompress'));
+
+    dropzone.addEventListener('click', () => {
+      if (!busy) fileInput.click();
+    });
+    dropzone.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && !busy) {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    fileInput.addEventListener('change', () => pickFile(fileInput.files[0]));
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (!busy) dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        pickFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    actionBtn.addEventListener('click', () => {
+      if (!currentFile || busy) return;
+      const itemMode = mode;
+      const endpoint = itemMode === 'compress' ? '/api/compress' : '/api/decompress';
+
+      const formData = new FormData();
+      if (itemMode === 'decompress') {
+        const customName = outputNameInput.value.trim();
+        if (customName) formData.append('output_name', customName);
+      }
+      formData.append('file', currentFile);
+
+      busy = true;
+      actionBtn.disabled = true;
+      resultBox.style.display = 'none';
+      progressWrap.style.display = 'block';
+      progressFill.style.width = '0%';
+      statusText.classList.remove('error');
+      statusText.textContent = `Uploading 0% (0 B / ${formatBytes(currentFile.size)})...`;
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${API_BASE_URL}${endpoint}`);
+
+      xhr.upload.onprogress = (e) => {
+        if (!e.lengthComputable) return;
+        const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
+        progressFill.style.width = `${pct}%`;
+        if (pct < 100) {
+          statusText.textContent = `Uploading ${pct}% (${formatBytes(e.loaded)} / ${formatBytes(e.total)})...`;
+        } else {
+          statusText.textContent = itemMode === 'compress'
+            ? 'Compressing on server...'
+            : 'Decompressing on server...';
+        }
+      };
+
+      xhr.onload = () => {
+        busy = false;
+        actionBtn.disabled = false;
+
+        let data = null;
+        try {
+          data = JSON.parse(xhr.responseText);
+        } catch {
+          statusText.classList.add('error');
+          statusText.textContent = `Unexpected server response (HTTP ${xhr.status}). Check terminal for details.`;
+          return;
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300 && data.status === 'success') {
+          const fullDownloadUrl = `${API_BASE_URL}${data.download_url}`;
+          progressFill.style.width = '100%';
+          statusText.textContent = data.message;
+
+          if (itemMode === 'compress') {
+            statInLabel.textContent = 'Original Size';
+            statOutLabel.textContent = 'Compressed Size';
+            statThirdLabel.textContent = 'Change';
+            statInVal.textContent = formatBytes(data.input_size);
+            statOutVal.textContent = formatBytes(data.output_size);
+            const pct = data.ratio * 100;
+            statThirdVal.textContent = pct >= 0
+              ? `-${pct.toFixed(1)}%`
+              : `+${Math.abs(pct).toFixed(1)}%`;
+            resultNote.textContent = `Ready as ${data.download_name}. Original filename is stored inside for easy decompression.`;
+          } else {
+            statInLabel.textContent = 'Archive Size';
+            statOutLabel.textContent = 'Restored Size';
+            statThirdLabel.textContent = 'Format';
+            statInVal.textContent = formatBytes(data.input_size);
+            statOutVal.textContent = formatBytes(data.output_size);
+            statThirdVal.textContent = data.legacy_format ? 'Legacy .cmt' : 'CMT1';
+            resultNote.textContent = data.legacy_format
+              ? `Restored as ${data.download_name}. Older .cmt files do not store original filenames—enter one above if you want a different extension.`
+              : `Restored original file: ${data.download_name}.`;
+          }
+
+          downloadLink.href = fullDownloadUrl;
+          downloadLink.textContent = `Download ${data.download_name}`;
+          resultBox.style.display = 'block';
+
+          addHistoryItem(itemMode, data, fullDownloadUrl);
+        } else {
+          statusText.classList.add('error');
+          statusText.textContent = data.message || `Error (${data.status})`;
+        }
+      };
+
+      xhr.onerror = () => {
+        busy = false;
+        actionBtn.disabled = false;
+        statusText.classList.add('error');
+        statusText.textContent = 'Server disconnected or unreachable. Check terminal for details.';
+      };
+
+      xhr.send(formData);
+    });
+
+    checkHealth();
+  </script>
 </body>
 </html>
