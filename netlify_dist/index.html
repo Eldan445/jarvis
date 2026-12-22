@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Compact Studio</title>
+  <title>Compact Studio v2</title>
   <style>
     :root {
       --bg: #0a0a0b;
@@ -14,13 +14,15 @@
       --muted: #9ca3af;
       --accent: #10b981;
       --accent-dark: #052e16;
+      --warn-bg: #2a1d06;
+      --warn-border: #854d0e;
+      --warn-text: #fde68a;
       --danger: #f87171;
     }
 
-    body[data-mode="decompress"] {
-      --accent: #38bdf8;
-      --accent-dark: #082f49;
-    }
+    body[data-tab="decompress"] { --accent: #38bdf8; --accent-dark: #082f49; }
+    body[data-tab="search"]     { --accent: #f59e0b; --accent-dark: #271604; }
+    body[data-tab="media"]      { --accent: #a78bfa; --accent-dark: #1e1038; }
 
     * { box-sizing: border-box; }
 
@@ -33,34 +35,22 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 36px 16px 64px;
+      padding: 28px 16px 64px;
     }
 
-    .container {
-      width: 100%;
-      max-width: 720px;
-    }
+    .container { width: 100%; max-width: 780px; }
 
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
       flex-wrap: wrap;
     }
 
-    .brand h1 {
-      margin: 0;
-      font-size: 1.5rem;
-      letter-spacing: -0.02em;
-    }
-
-    .brand p {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
+    .brand h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
 
     .badge {
       display: inline-flex;
@@ -70,18 +60,12 @@
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--card);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--muted);
       white-space: nowrap;
     }
 
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #10b981;
-    }
-
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
     .badge.busy .dot { background: #f59e0b; }
     .badge.error .dot { background: #ef4444; }
 
@@ -94,57 +78,45 @@
 
     .tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(4, 1fr);
       gap: 6px;
       padding: 5px;
       border-radius: 10px;
       background: var(--bg);
       border: 1px solid var(--border);
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .tab {
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 0.95rem;
+      font-size: 0.85rem;
       font-weight: 600;
-      padding: 10px 12px;
+      padding: 10px 8px;
       border-radius: 7px;
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
     }
 
-    .tab.active {
-      background: var(--accent);
-      color: var(--accent-dark);
-    }
+    .tab.active { background: var(--accent); color: var(--accent-dark); }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
 
     .dropzone {
       border: 1.5px dashed var(--border);
       border-radius: 12px;
       background: var(--surface);
-      padding: 36px 20px;
+      padding: 30px 18px;
       text-align: center;
       cursor: pointer;
       transition: border-color 0.15s;
     }
 
-    .dropzone:hover,
-    .dropzone.dragover {
-      border-color: var(--accent);
-    }
-
-    .dropzone strong {
-      display: block;
-      font-size: 1rem;
-      margin-bottom: 6px;
-    }
-
-    .dropzone span {
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); }
+    .dropzone strong { display: block; font-size: 0.98rem; margin-bottom: 5px; }
+    .dropzone span { color: var(--muted); font-size: 0.84rem; }
 
     .selected-file {
       margin-top: 12px;
@@ -156,80 +128,86 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
 
-    .selected-file .meta {
-      color: var(--muted);
-      white-space: nowrap;
-    }
+    .selected-file .meta { color: var(--muted); white-space: nowrap; }
+    .note-line { margin-top: 8px; font-size: 0.82rem; color: var(--muted); display: none; }
 
-    .detected-note {
-      margin-top: 8px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      display: none;
-    }
-
-    .field {
-      margin-top: 14px;
-      display: none;
-    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
 
     .field label {
       display: block;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       color: var(--muted);
       margin-bottom: 6px;
     }
 
-    .field input {
+    .field input, .field select {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
-      font-size: 0.92rem;
+      font-size: 0.88rem;
     }
 
     .toggle-row {
-      margin-top: 14px;
+      margin-top: 12px;
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       color: var(--muted);
     }
 
-    .toggle-row input {
-      accent-color: var(--accent);
+    .toggle-row input { accent-color: var(--accent); }
+
+    .warn-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 0.8rem;
+      line-height: 1.4;
     }
 
-    .btn-primary {
+    .info-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .btn-primary, .btn-secondary {
       width: 100%;
-      margin-top: 16px;
-      padding: 12px 16px;
-      border: none;
+      margin-top: 14px;
+      padding: 11px 16px;
       border-radius: 9px;
-      background: var(--accent);
-      color: var(--accent-dark);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 700;
       cursor: pointer;
       transition: opacity 0.15s;
     }
 
-    .btn-primary:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
+    .btn-primary { border: none; background: var(--accent); color: var(--accent-dark); }
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
     }
 
-    .progress-wrap {
-      margin-top: 16px;
-      display: none;
-    }
+    .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
 
+    .progress-wrap { margin-top: 14px; display: none; }
     .progress-track {
       height: 8px;
       width: 100%;
@@ -238,27 +216,13 @@
       overflow: hidden;
       border: 1px solid var(--border);
     }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      transition: width 0.12s;
-    }
-
-    .status-text {
-      margin-top: 8px;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-
-    .status-text.error {
-      color: var(--danger);
-    }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.12s; }
+    .status-text { margin-top: 8px; font-size: 0.84rem; color: var(--muted); }
+    .status-text.error { color: var(--danger); }
 
     .result-box {
-      margin-top: 18px;
-      padding: 16px;
+      margin-top: 16px;
+      padding: 15px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--bg);
@@ -267,125 +231,133 @@
 
     .result-stats {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
     .stat {
-      padding: 10px;
+      padding: 9px;
       border-radius: 8px;
       background: var(--card);
       border: 1px solid var(--border);
     }
+    .stat small { display: block; color: var(--muted); font-size: 0.72rem; margin-bottom: 3px; }
+    .stat strong { font-size: 0.92rem; }
 
-    .stat small {
-      display: block;
-      color: var(--muted);
-      font-size: 0.75rem;
-      margin-bottom: 4px;
-    }
-
-    .stat strong {
-      font-size: 1rem;
-    }
-
-    .result-note {
-      margin: 0 0 12px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
+    .result-note { margin: 0 0 11px; font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
 
     .download-btn {
       display: inline-block;
       width: 100%;
       text-align: center;
       text-decoration: none;
-      padding: 11px 16px;
+      padding: 10px 14px;
       border-radius: 8px;
       background: var(--accent);
       color: var(--accent-dark);
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
     }
 
-    .history {
-      margin-top: 22px;
+    .search-results {
+      margin-top: 14px;
+      display: none;
+      max-height: 360px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
     }
 
-    .history h2 {
-      font-size: 0.95rem;
-      color: var(--muted);
-      margin: 0 0 10px;
-      font-weight: 600;
+    .match-row {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      word-break: break-word;
     }
+    .match-row:last-child { border-bottom: none; }
+    .match-meta { color: var(--accent); font-weight: 600; margin-right: 8px; }
 
-    .history-list {
+    .subtabs {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .subtab {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .subtab.active {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--surface);
     }
 
+    .cmd-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: #e4e4e7;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .history { margin-top: 20px; }
+    .history h2 { font-size: 0.9rem; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+    .history-list { display: flex; flex-direction: column; gap: 7px; }
     .history-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 14px;
-      border-radius: 10px;
+      gap: 10px;
+      padding: 10px 13px;
+      border-radius: 9px;
       background: var(--card);
       border: 1px solid var(--border);
-      font-size: 0.88rem;
+      font-size: 0.84rem;
     }
-
-    .history-info {
-      min-width: 0;
-    }
-
-    .history-name {
-      display: block;
-      font-weight: 600;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .history-sub {
-      color: var(--muted);
-      font-size: 0.8rem;
-      margin-top: 2px;
-    }
-
+    .history-name { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-sub { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
     .history-dl {
-      color: #f4f4f5;
+      color: var(--text);
       background: var(--surface);
       border: 1px solid var(--border);
-      padding: 7px 12px;
+      padding: 6px 11px;
       border-radius: 7px;
       text-decoration: none;
       font-weight: 600;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       white-space: nowrap;
     }
 
-    .footnote {
-      margin-top: 14px;
-      color: var(--muted);
-      font-size: 0.8rem;
-      line-height: 1.45;
-    }
+    .footnote { margin-top: 14px; color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
 
-    @media (max-width: 520px) {
-      .result-stats { grid-template-columns: 1fr; }
+    @media (max-width: 600px) {
+      .tabs { grid-template-columns: 1fr 1fr; }
+      .grid-2, .grid-3, .result-stats { grid-template-columns: 1fr; }
     }
   </style>
 </head>
-<body data-mode="compress">
+<body data-tab="compress">
   <div class="container">
     <header>
       <div class="brand">
-        <h1>Compact Studio</h1>
-        <p>Private in-browser Zstd compression and <code>.cmt</code> restoration—no server required.</p>
+        <h1>Compact Studio <span style="font-size:0.78rem;color:var(--muted);font-weight:500;">v2 · CMT2</span></h1>
+        <p>Smart columnar &amp; searchable lossless compression, legacy <code>.cmt</code> support, and media tools — 100% local.</p>
       </div>
       <div id="statusBadge" class="badge">
         <span class="dot"></span>
@@ -395,330 +367,1404 @@
 
     <main class="card">
       <div class="tabs" role="tablist">
-        <button id="tabCompress" class="tab active" type="button" role="tab" aria-selected="true">
-          Compress
-        </button>
-        <button id="tabDecompress" class="tab" type="button" role="tab" aria-selected="false">
-          Decompress (.cmt)
-        </button>
+        <button class="tab active" data-tab="compress" type="button">Compress</button>
+        <button class="tab" data-tab="decompress" type="button">Decompress (.cmt)</button>
+        <button class="tab" data-tab="search" type="button">Search .cmt</button>
+        <button class="tab" data-tab="media" type="button">Media Studio</button>
       </div>
 
-      <input id="fileInput" type="file" hidden />
-      <div id="dropzone" class="dropzone" tabindex="0">
-        <strong id="dropTitle">Drop a file here or click to browse</strong>
-        <span id="dropSub">Files stay on your device and output a CMT1-compatible .cmt archive</span>
-      </div>
-
-      <div id="selectedFile" class="selected-file">
-        <span id="selectedName"></span>
-        <span id="selectedSize" class="meta"></span>
-      </div>
-      <div id="detectedNote" class="detected-note"></div>
-
-      <div id="outputNameField" class="field">
-        <label for="outputName">Output filename (optional — auto-detected from CMT1 archives)</label>
-        <input id="outputName" type="text" placeholder="e.g. restored.jpeg (only needed for legacy .cmt files)" />
-      </div>
-
-      <label id="directSaveRow" class="toggle-row" style="display: none;">
-        <input id="directSaveToggle" type="checkbox" checked />
-        <span>Stream directly to disk while processing (recommended for large files on Chrome/Edge)</span>
-      </label>
-
-      <button id="actionBtn" class="btn-primary" type="button" disabled>
-        Compress Locally
-      </button>
-
-      <div id="progressWrap" class="progress-wrap">
-        <div class="progress-track">
-          <div id="progressFill" class="progress-fill"></div>
+      <!-- TAB 1: COMPRESS -->
+      <section id="panel-compress" class="panel active">
+        <input id="compFileInput" type="file" hidden />
+        <div id="compDrop" class="dropzone" tabindex="0">
+          <strong>Drop any file here or click to browse</strong>
+          <span>CSV, JSONL, logs &amp; code use smart CMT2 columns + search index; others use Zstd or raw STORE</span>
         </div>
+
+        <div id="compSelected" class="selected-file">
+          <span id="compName"></span>
+          <span id="compSize" class="meta"></span>
+        </div>
+        <div id="compHint" class="note-line"></div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="compMode">Engine Mode (all 100% lossless)</label>
+            <select id="compMode">
+              <option value="auto" selected>Auto Smart CMT2 (Best + Searchable)</option>
+              <option value="zstd">General Zstd CMT2 (Searchable)</option>
+              <option value="cmt1">Classic CMT1 (Rust Backend Compatible)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="compLevel">Zstd Level</label>
+            <select id="compLevel">
+              <option value="3" selected>Level 3 — Fast (default)</option>
+              <option value="9">Level 9 — Balanced (tighter)</option>
+              <option value="19">Level 19 — Maximum (slower)</option>
+            </select>
+          </div>
+        </div>
+
+        <label id="compDirectRow" class="toggle-row" style="display:none;">
+          <input id="compDirect" type="checkbox" checked />
+          <span>Stream directly to disk (recommended for large files on Chrome/Edge)</span>
+        </label>
+
+        <button id="compBtn" class="btn-primary" type="button" disabled>Compress to .cmt</button>
+      </section>
+
+      <!-- TAB 2: DECOMPRESS -->
+      <section id="panel-decompress" class="panel">
+        <input id="decFileInput" type="file" accept=".cmt" hidden />
+        <div id="decDrop" class="dropzone" tabindex="0">
+          <strong>Drop a .cmt archive here or click to browse</strong>
+          <span>Automatically supports CMT2 (with CRC-32 check), CMT1, and legacy headerless .cmt</span>
+        </div>
+
+        <div id="decSelected" class="selected-file">
+          <span id="decName"></span>
+          <span id="decSize" class="meta"></span>
+        </div>
+        <div id="decHint" class="note-line"></div>
+
+        <div class="field" style="margin-top:12px;">
+          <label for="decOutputName">Output filename (optional — auto-detected from CMT2/CMT1)</label>
+          <input id="decOutputName" type="text" placeholder="Only needed for legacy headerless .cmt files" />
+        </div>
+
+        <label id="decDirectRow" class="toggle-row" style="display:none;">
+          <input id="decDirect" type="checkbox" checked />
+          <span>Stream directly to disk while restoring</span>
+        </label>
+
+        <button id="decBtn" class="btn-primary" type="button" disabled>Restore Original File</button>
+      </section>
+
+      <!-- TAB 3: SEARCH -->
+      <section id="panel-search" class="panel">
+        <input id="srchFileInput" type="file" accept=".cmt" hidden />
+        <div id="srchDrop" class="dropzone" tabindex="0">
+          <strong>Drop a CMT2 archive to search inside it</strong>
+          <span>Uses the embedded footer Bloom index to skip non-matching chunks without decompressing them</span>
+        </div>
+
+        <div id="srchSelected" class="selected-file">
+          <span id="srchName"></span>
+          <span id="srchSize" class="meta"></span>
+        </div>
+        <div id="srchHint" class="note-line"></div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="srchQuery">Search text</label>
+            <input id="srchQuery" type="text" placeholder="e.g. LAGOS or ERROR" />
+          </div>
+          <div class="field">
+            <label for="srchLimit">Max matches to show</label>
+            <select id="srchLimit">
+              <option value="50">50 matches</option>
+              <option value="200" selected>200 matches</option>
+              <option value="500">500 matches</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="toggle-row">
+          <input id="srchCase" type="checkbox" />
+          <span>Case-sensitive search (disables Bloom skip; scans all chunks)</span>
+        </label>
+
+        <button id="srchBtn" class="btn-primary" type="button" disabled>Search Inside Archive</button>
+
+        <div id="searchResults" class="search-results"></div>
+      </section>
+
+      <!-- TAB 4: MEDIA STUDIO -->
+      <section id="panel-media" class="panel">
+        <div class="subtabs">
+          <button id="subPhoto" class="subtab active" type="button">Photos (Browser)</button>
+          <button id="subVideo" class="subtab" type="button">Videos (FFmpeg CLI)</button>
+        </div>
+
+        <div id="mediaPhotoPane">
+          <input id="imgFileInput" type="file" accept="image/*" hidden />
+          <div id="imgDrop" class="dropzone" tabindex="0">
+            <strong>Drop a photo (.jpg, .png, .webp) here or click to browse</strong>
+            <span>Runs locally in your browser via Canvas — zero uploads</span>
+          </div>
+
+          <div id="imgSelected" class="selected-file">
+            <span id="imgName"></span>
+            <span id="imgSize" class="meta"></span>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="imgFormat">Output Format</label>
+              <select id="imgFormat">
+                <option value="image/webp" selected>WebP (Visually Similar / Lossy)</option>
+                <option value="image/jpeg">JPEG (Visually Similar / Lossy)</option>
+                <option value="image/png">PNG (Pixel-lossless re-save)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="imgQuality">Quality (<span id="imgQualityVal">78</span>)</label>
+              <input id="imgQuality" type="range" min="40" max="95" value="78" style="padding:0;" />
+            </div>
+            <div class="field">
+              <label for="imgMaxW">Max Width</label>
+              <select id="imgMaxW">
+                <option value="0" selected>Keep original</option>
+                <option value="1920">1920 px</option>
+                <option value="1280">1280 px</option>
+                <option value="800">800 px</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="imgWarn" class="warn-box">
+            <strong>Visually similar (lossy):</strong> WebP/JPEG re-encoding discards fine detail and <strong>cannot restore the original bytes</strong>. For bit-exact lossless JPEG shrinking (~22% smaller), use the local Rust engine with <code>lepton_jpeg v0.5.9</code>.
+          </div>
+
+          <button id="imgBtn" class="btn-primary" type="button" disabled>Optimize Photo</button>
+          <button id="oxipngBtn" class="btn-secondary" type="button" disabled>Experimental: Optimize PNG Losslessly (Oxipng WASM)</button>
+          <div class="info-box">
+            Oxipng optimizes PNG pixels losslessly, though metadata and internal byte structure may change (not byte-identical). Some browsers without a bundler may need self-hosted <code>.wasm</code> files if the CDN import fails.
+          </div>
+        </div>
+
+        <div id="mediaVideoPane" style="display:none;">
+          <div class="info-box" style="margin-top:0;">
+            Pre-compressed MP4s save ~0% with lossless packers like Zstd. Running <strong>local <code>ffmpeg</code></strong> avoids downloading a heavy WebAssembly video core and transcodes far faster on your laptop CPU.
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="vidCodec">Codec</label>
+              <select id="vidCodec">
+                <option value="hevc" selected>HEVC / H.265 (Lossy)</option>
+                <option value="av1">AV1 SVT-AV1 (Lossy, smallest)</option>
+                <option value="h264">H.264 (Lossy, max compatibility)</option>
+                <option value="ffv1">FFV1 (Lossless archival)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="vidPreset">Quality Preset</label>
+              <select id="vidPreset">
+                <option value="high">High Quality (bigger)</option>
+                <option value="balanced" selected>Balanced</option>
+                <option value="small">Smaller File (more lossy)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="vidScale">Resolution</label>
+              <select id="vidScale">
+                <option value="0" selected>Original</option>
+                <option value="1080">1080p</option>
+                <option value="720">720p</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label for="vidInput">Input Filename</label>
+            <input id="vidInput" type="text" value="input.mp4" />
+          </div>
+          <div id="vidWarn" class="warn-box">
+            <strong>Visually similar (lossy):</strong> HEVC/AV1/H.264 re-encoding reduces bitrate by discarding fine detail. Pick <strong>FFV1</strong> only for raw/uncompressed archival video (already-compressed MP4s will grow under FFV1).
+          </div>
+          <div id="vidCmd" class="cmd-box"></div>
+          <button id="copyCmdBtn" class="btn-primary" type="button">Copy PowerShell FFmpeg Command</button>
+        </div>
+      </section>
+
+      <!-- SHARED PROGRESS + RESULT -->
+      <div id="progressWrap" class="progress-wrap">
+        <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
         <div id="statusText" class="status-text"></div>
       </div>
 
       <div id="resultBox" class="result-box">
         <div class="result-stats">
-          <div class="stat">
-            <small id="statInLabel">Original Size</small>
-            <strong id="statInVal">—</strong>
-          </div>
-          <div class="stat">
-            <small id="statOutLabel">Compressed Size</small>
-            <strong id="statOutVal">—</strong>
-          </div>
-          <div class="stat">
-            <small id="statThirdLabel">Change</small>
-            <strong id="statThirdVal">—</strong>
-          </div>
+          <div class="stat"><small id="st1L">Original</small><strong id="st1V">—</strong></div>
+          <div class="stat"><small id="st2L">Output</small><strong id="st2V">—</strong></div>
+          <div class="stat"><small id="st3L">Change</small><strong id="st3V">—</strong></div>
+          <div class="stat"><small id="st4L">Detail</small><strong id="st4V">—</strong></div>
         </div>
         <p id="resultNote" class="result-note"></p>
         <a id="downloadLink" class="download-btn" href="#">Download File</a>
       </div>
 
       <p class="footnote">
-        Everything runs locally in your browser via WebAssembly (Zstandard level 3) so your files are never uploaded anywhere and the app works 24/7. Processes one file at a time. On first use, your browser downloads the WebAssembly module from jsDelivr.
+        Everything in Compress, Decompress, Search, and Photo mode runs locally in your browser. Files never leave your device. On first use of <code>.cmt</code> tools, your browser fetches <code>@hpcc-js/wasm-zstd@1.19.1</code> from jsDelivr.
       </p>
     </main>
 
-    <section id="historySection" class="history" style="display: none;">
+    <section id="historySection" class="history" style="display:none;">
       <h2>Recent Jobs (This Session)</h2>
       <div id="historyList" class="history-list"></div>
     </section>
   </div>
 
+  <!-- DEDICATED MODULE WORKER SOURCE -->
+  <script id="worker-code" type="text/plain">
+    const ZSTD_URL = 'https://cdn.jsdelivr.net/npm/@hpcc-js/wasm-zstd@1.19.1/+esm';
+    const CMT1_MAGIC = [0x43, 0x4d, 0x54, 0x31];
+    const CMT2_MAGIC = [0x43, 0x4d, 0x54, 0x32];
+    const CIDX_MAGIC = [0x43, 0x49, 0x44, 0x58];
+    const EOT2_MAGIC = [0x45, 0x4f, 0x54, 0x32];
+
+    const CODEC_RAW_ZSTD = 0;
+    const CODEC_CSV_COL = 1;
+    const CODEC_JSONL_COL = 2;
+    const CODEC_STORE = 255;
+
+    const COL_RAW_STR = 0;
+    const COL_DICT_ID = 1;
+    const COL_DICT_RLE = 2;
+    const COL_INT_DELTA = 3;
+    const COL_INT_DOD = 4;
+
+    const TARGET_CHUNK = 1024 * 1024;
+    const LOOKAHEAD = 65536;
+    const BLOOM_BYTES = 1024;
+    const BLOOM_BITS = 8192;
+    const BLOOM_MAX_UNIQUE = 2000;
+    const INT_RE = /^-?(?:0|[1-9][0-9]*)$/;
+
+    const enc = new TextEncoder();
+    const decFatal = new TextDecoder('utf-8', { fatal: true });
+    const decLoose = new TextDecoder('utf-8');
+
+    const CRC_TABLE = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      CRC_TABLE[i] = c >>> 0;
+    }
+
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function concatUint8(parts) {
+      let total = 0;
+      for (let i = 0; i < parts.length; i++) total += parts[i].byteLength;
+      const out = new Uint8Array(total);
+      let pos = 0;
+      for (let i = 0; i < parts.length; i++) {
+        out.set(parts[i], pos);
+        pos += parts[i].byteLength;
+      }
+      return out;
+    }
+
+    class ByteWriter {
+      constructor(cap = 1024) {
+        this.buf = new Uint8Array(cap);
+        this.view = new DataView(this.buf.buffer);
+        this.len = 0;
+      }
+      ensure(extra) {
+        if (this.len + extra <= this.buf.byteLength) return;
+        let cap = this.buf.byteLength * 2;
+        while (cap < this.len + extra) cap *= 2;
+        const next = new Uint8Array(cap);
+        next.set(this.buf.subarray(0, this.len));
+        this.buf = next;
+        this.view = new DataView(this.buf.buffer);
+      }
+      writeU8(v) { this.ensure(1); this.buf[this.len++] = v & 0xff; }
+      writeU16LE(v) { this.ensure(2); this.view.setUint16(this.len, v, true); this.len += 2; }
+      writeU32LE(v) { this.ensure(4); this.view.setUint32(this.len, v >>> 0, true); this.len += 4; }
+      writeU64LE(v) { this.ensure(8); this.view.setBigUint64(this.len, BigInt(v), true); this.len += 8; }
+      writeBytes(u8) { this.ensure(u8.byteLength); this.buf.set(u8, this.len); this.len += u8.byteLength; }
+      writeUVarint(v) {
+        let n = typeof v === 'bigint' ? v : BigInt(v);
+        while (n >= 0x80n) {
+          this.writeU8(Number((n & 0x7Fn) | 0x80n));
+          n >>= 7n;
+        }
+        this.writeU8(Number(n));
+      }
+      writeZigZag(v) {
+        const zz = v >= 0n ? (v << 1n) : ((-v << 1n) - 1n);
+        this.writeUVarint(zz);
+      }
+      writeStr(s) {
+        const b = enc.encode(s);
+        this.writeUVarint(b.byteLength);
+        this.writeBytes(b);
+      }
+      toUint8() { return this.buf.slice(0, this.len); }
+    }
+
+    class ByteReader {
+      constructor(u8) {
+        this.u8 = u8;
+        this.view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+        this.pos = 0;
+      }
+      need(n) {
+        if (this.pos + n > this.u8.byteLength) throw new Error('Truncated CMT2 data.');
+      }
+      readU8() { this.need(1); return this.u8[this.pos++]; }
+      readU16LE() { this.need(2); const v = this.view.getUint16(this.pos, true); this.pos += 2; return v; }
+      readU32LE() { this.need(4); const v = this.view.getUint32(this.pos, true); this.pos += 4; return v; }
+      readU64LE() { this.need(8); const v = this.view.getBigUint64(this.pos, true); this.pos += 8; return v; }
+      readBytes(n) { this.need(n); const out = this.u8.subarray(this.pos, this.pos + n); this.pos += n; return out; }
+      readUVarintBig() {
+        let res = 0n;
+        let shift = 0n;
+        for (let i = 0; i < 16; i++) {
+          const b = this.readU8();
+          res |= BigInt(b & 0x7F) << shift;
+          if ((b & 0x80) === 0) return res;
+          shift += 7n;
+        }
+        throw new Error('Corrupt varint in CMT2 stream.');
+      }
+      readUVarint() { return Number(this.readUVarintBig()); }
+      readZigZagBig() {
+        const zz = this.readUVarintBig();
+        return (zz & 1n) === 0n ? (zz >> 1n) : -((zz >> 1n) + 1n);
+      }
+      readStr() {
+        const len = this.readUVarint();
+        return decFatal.decode(this.readBytes(len));
+      }
+    }
+
+    let zstdPromise = null;
+    let ackResolver = null;
+
+    async function getZstd() {
+      if (!zstdPromise) {
+        zstdPromise = import(ZSTD_URL).then(async (mod) => {
+          if (!mod || !mod.Zstd || typeof mod.Zstd.load !== 'function') {
+            throw new Error('Could not load Zstd WebAssembly module.');
+          }
+          return await mod.Zstd.load();
+        });
+      }
+      return await zstdPromise;
+    }
+
+    function zstdCompressBytes(zstd, bytes, level) {
+      zstd.resetCompression(level);
+      const parts = [];
+      for (let i = 0; i < bytes.byteLength; i += TARGET_CHUNK) {
+        const out = zstd.compressChunk(bytes.subarray(i, Math.min(bytes.byteLength, i + TARGET_CHUNK)));
+        if (out && out.byteLength > 0) parts.push(out.slice());
+      }
+      const tail = zstd.compressEnd();
+      if (tail && tail.byteLength > 0) parts.push(tail.slice());
+      return concatUint8(parts);
+    }
+
+    function zstdDecompressBytes(zstd, bytes) {
+      zstd.resetDecompression();
+      const parts = [];
+      for (let i = 0; i < bytes.byteLength; i += TARGET_CHUNK) {
+        const out = zstd.decompressChunk(bytes.subarray(i, Math.min(bytes.byteLength, i + TARGET_CHUNK)));
+        if (out && out.byteLength > 0) parts.push(out.slice());
+      }
+      const tail = zstd.decompressEnd();
+      if (tail && tail.byteLength > 0) parts.push(tail.slice());
+      return concatUint8(parts);
+    }
+
+    function waitAck() {
+      return new Promise((resolve) => { ackResolver = resolve; });
+    }
+    async function emitChunk(bytes) {
+      const copy = bytes.slice();
+      self.postMessage({ type: 'chunk', buffer: copy.buffer }, [copy.buffer]);
+      await waitAck();
+    }
+
+    function mix3(b0, b1, b2, seed) {
+      let h = (2166136261 ^ seed) >>> 0;
+      h = Math.imul(h ^ b0, 16777619) >>> 0;
+      h = Math.imul(h ^ b1, 16777619) >>> 0;
+      h = Math.imul(h ^ b2, 16777619) >>> 0;
+      h ^= h >>> 16;
+      h = Math.imul(h, 0x85ebca6b) >>> 0;
+      h ^= h >>> 13;
+      return h & (BLOOM_BITS - 1);
+    }
+
+    function buildBloom(text) {
+      const low = enc.encode(text.toLowerCase());
+      if (low.byteLength < 3) return { flag: 0, bytes: null };
+      const bits = new Uint8Array(BLOOM_BYTES);
+      const seen = new Set();
+      for (let i = 0; i <= low.byteLength - 3; i++) {
+        const b0 = low[i], b1 = low[i + 1], b2 = low[i + 2];
+        const key = (b0 << 16) | (b1 << 8) | b2;
+        if (seen.has(key)) continue;
+        if (seen.size >= BLOOM_MAX_UNIQUE) return { flag: 2, bytes: null };
+        seen.add(key);
+        const h1 = mix3(b0, b1, b2, 0);
+        const h2 = mix3(b0, b1, b2, 0x9e3779b9);
+        const h3 = mix3(b0, b1, b2, 0x7f4a7c15);
+        bits[h1 >>> 3] |= (1 << (h1 & 7));
+        bits[h2 >>> 3] |= (1 << (h2 & 7));
+        bits[h3 >>> 3] |= (1 << (h3 & 7));
+      }
+      return { flag: 1, bytes: bits };
+    }
+
+    function bloomMightMatch(qBytes, bits) {
+      for (let i = 0; i <= qBytes.byteLength - 3; i++) {
+        const b0 = qBytes[i], b1 = qBytes[i + 1], b2 = qBytes[i + 2];
+        const h1 = mix3(b0, b1, b2, 0);
+        if ((bits[h1 >>> 3] & (1 << (h1 & 7))) === 0) return false;
+        const h2 = mix3(b0, b1, b2, 0x9e3779b9);
+        if ((bits[h2 >>> 3] & (1 << (h2 & 7))) === 0) return false;
+        const h3 = mix3(b0, b1, b2, 0x7f4a7c15);
+        if ((bits[h3 >>> 3] & (1 << (h3 & 7))) === 0) return false;
+      }
+      return true;
+    }
+
+    function splitLinesStrict(text) {
+      if (!text || text.indexOf('\n') === -1) return null;
+      const hasCRLF = text.indexOf('\r\n') !== -1;
+      if (hasCRLF) {
+        const stripped = text.replace(/\r\n/g, '');
+        if (stripped.indexOf('\n') !== -1 || stripped.indexOf('\r') !== -1) return null;
+      } else if (text.indexOf('\r') !== -1) {
+        return null;
+      }
+      const eol = hasCRLF ? '\r\n' : '\n';
+      const trailing = text.endsWith(eol);
+      const body = trailing ? text.slice(0, -eol.length) : text;
+      const lines = body.split(eol);
+      if (lines.length < 4) return null;
+      return { lines, crlf: hasCRLF ? 1 : 0, trailing: trailing ? 1 : 0, eol };
+    }
+
+    function countLinesQuick(bytes) {
+      let n = 0;
+      for (let i = 0; i < bytes.byteLength; i++) if (bytes[i] === 10) n++;
+      return bytes.byteLength > 0 && bytes[bytes.byteLength - 1] !== 10 ? n + 1 : n;
+    }
+
+    function encodeColumn(values) {
+      const n = values.length;
+      const rawW = new ByteWriter(Math.max(64, n * 4));
+      for (let i = 0; i < n; i++) rawW.writeStr(values[i]);
+      let bestType = COL_RAW_STR;
+      let bestBytes = rawW.toUint8();
+
+      // Dictionary + optional RLE
+      const maxDict = Math.min(Math.floor(n / 2), 65535);
+      if (maxDict >= 1) {
+        const map = new Map();
+        const dict = [];
+        const ids = new Uint32Array(n);
+        let ok = true;
+        for (let i = 0; i < n; i++) {
+          const v = values[i];
+          let id = map.get(v);
+          if (id === undefined) {
+            if (dict.length >= maxDict) { ok = false; break; }
+            id = dict.length;
+            map.set(v, id);
+            dict.push(v);
+          }
+          ids[i] = id;
+        }
+        if (ok) {
+          const dw = new ByteWriter(Math.max(64, n * 2));
+          dw.writeUVarint(dict.length);
+          for (let i = 0; i < dict.length; i++) dw.writeStr(dict[i]);
+          for (let i = 0; i < n; i++) dw.writeUVarint(ids[i]);
+          const dBytes = dw.toUint8();
+          if (dBytes.byteLength < bestBytes.byteLength) {
+            bestType = COL_DICT_ID;
+            bestBytes = dBytes;
+          }
+
+          const rw = new ByteWriter(Math.max(64, n));
+          rw.writeUVarint(dict.length);
+          for (let i = 0; i < dict.length; i++) rw.writeStr(dict[i]);
+          const runs = [];
+          let cur = ids[0], cnt = 1;
+          for (let i = 1; i < n; i++) {
+            if (ids[i] === cur) cnt++;
+            else { runs.push(cur, cnt); cur = ids[i]; cnt = 1; }
+          }
+          runs.push(cur, cnt);
+          rw.writeUVarint(runs.length / 2);
+          for (let i = 0; i < runs.length; i += 2) {
+            rw.writeUVarint(runs[i]);
+            rw.writeUVarint(runs[i + 1]);
+          }
+          const rBytes = rw.toUint8();
+          if (rBytes.byteLength < bestBytes.byteLength) {
+            bestType = COL_DICT_RLE;
+            bestBytes = rBytes;
+          }
+        }
+      }
+
+      // Canonical integer Delta / Delta-of-Delta (strict BigInt round-trip check)
+      let allInt = n >= 2;
+      const nums = allInt ? new Array(n) : null;
+      if (allInt) {
+        for (let i = 0; i < n; i++) {
+          const s = values[i];
+          if (s.length > 30 || !INT_RE.test(s)) { allInt = false; break; }
+          const bi = BigInt(s);
+          if (bi.toString() !== s) { allInt = false; break; }
+          nums[i] = bi;
+        }
+      }
+      if (allInt) {
+        const iw = new ByteWriter(Math.max(64, n * 2));
+        iw.writeZigZag(nums[0]);
+        for (let i = 1; i < n; i++) iw.writeZigZag(nums[i] - nums[i - 1]);
+        const iBytes = iw.toUint8();
+        if (iBytes.byteLength < bestBytes.byteLength) {
+          bestType = COL_INT_DELTA;
+          bestBytes = iBytes;
+        }
+        if (n >= 3) {
+          const ow = new ByteWriter(Math.max(64, n * 2));
+          ow.writeZigZag(nums[0]);
+          let prevD = nums[1] - nums[0];
+          ow.writeZigZag(prevD);
+          for (let i = 2; i < n; i++) {
+            const d = nums[i] - nums[i - 1];
+            ow.writeZigZag(d - prevD);
+            prevD = d;
+          }
+          const oBytes = ow.toUint8();
+          if (oBytes.byteLength < bestBytes.byteLength) {
+            bestType = COL_INT_DOD;
+            bestBytes = oBytes;
+          }
+        }
+      }
+
+      return { type: bestType, bytes: bestBytes };
+    }
+
+    function decodeColumn(r, n) {
+      const type = r.readU8();
+      const len = r.readUVarint();
+      const cr = new ByteReader(r.readBytes(len));
+      const out = new Array(n);
+      if (type === COL_RAW_STR) {
+        for (let i = 0; i < n; i++) out[i] = cr.readStr();
+        return out;
+      }
+      if (type === COL_DICT_ID) {
+        const dc = cr.readUVarint();
+        const dict = new Array(dc);
+        for (let i = 0; i < dc; i++) dict[i] = cr.readStr();
+        for (let i = 0; i < n; i++) {
+          const id = cr.readUVarint();
+          if (id >= dc) throw new Error('Corrupt dictionary ID in CMT2 column.');
+          out[i] = dict[id];
+        }
+        return out;
+      }
+      if (type === COL_DICT_RLE) {
+        const dc = cr.readUVarint();
+        const dict = new Array(dc);
+        for (let i = 0; i < dc; i++) dict[i] = cr.readStr();
+        const rc = cr.readUVarint();
+        let pos = 0;
+        for (let i = 0; i < rc; i++) {
+          const id = cr.readUVarint();
+          const cnt = cr.readUVarint();
+          if (id >= dc || pos + cnt > n) throw new Error('Corrupt RLE run in CMT2 column.');
+          const str = dict[id];
+          for (let k = 0; k < cnt; k++) out[pos++] = str;
+        }
+        if (pos !== n) throw new Error('Column RLE length mismatch in CMT2.');
+        return out;
+      }
+      if (type === COL_INT_DELTA) {
+        if (n === 0) return out;
+        let cur = cr.readZigZagBig();
+        out[0] = cur.toString();
+        for (let i = 1; i < n; i++) {
+          cur += cr.readZigZagBig();
+          out[i] = cur.toString();
+        }
+        return out;
+      }
+      if (type === COL_INT_DOD) {
+        if (n === 0) return out;
+        let cur = cr.readZigZagBig();
+        out[0] = cur.toString();
+        if (n === 1) return out;
+        let prevD = cr.readZigZagBig();
+        cur += prevD;
+        out[1] = cur.toString();
+        for (let i = 2; i < n; i++) {
+          prevD += cr.readZigZagBig();
+          cur += prevD;
+          out[i] = cur.toString();
+        }
+        return out;
+      }
+      throw new Error('Unknown CMT2 column encoding: ' + type);
+    }
+
+    function splitCsvLine(line, delimCode) {
+      const out = [];
+      let inQ = false;
+      let start = 0;
+      for (let i = 0; i < line.length; i++) {
+        const c = line.charCodeAt(i);
+        if (c === 34) {
+          if (inQ && i + 1 < line.length && line.charCodeAt(i + 1) === 34) i++;
+          else inQ = !inQ;
+        } else if (c === delimCode && !inQ) {
+          out.push(line.slice(start, i));
+          start = i + 1;
+        }
+      }
+      if (inQ) return null;
+      out.push(line.slice(start));
+      return out;
+    }
+
+    function tryEncodeCsv(text) {
+      const info = splitLinesStrict(text);
+      if (!info || info.lines.length < 5) return null;
+      const row0 = info.lines[0];
+      const dataLines = info.lines.slice(1);
+      const candidates = [44, 9];
+      let chosenDelim = 0;
+      let colCount = 0;
+      let parsed = null;
+
+      for (const dCode of candidates) {
+        const delim = String.fromCharCode(dCode);
+        const first = splitCsvLine(dataLines[0], dCode);
+        if (!first || first.length < 2 || first.length > 256) continue;
+        const rows = new Array(dataLines.length);
+        rows[0] = first;
+        let ok = true;
+        if (first.join(delim) !== dataLines[0]) { ok = false; }
+        for (let r = 1; ok && r < dataLines.length; r++) {
+          const sp = splitCsvLine(dataLines[r], dCode);
+          if (!sp || sp.length !== first.length || sp.join(delim) !== dataLines[r]) { ok = false; break; }
+          rows[r] = sp;
+        }
+        if (ok) { chosenDelim = dCode; colCount = first.length; parsed = rows; break; }
+      }
+      if (!parsed) return null;
+
+      const w = new ByteWriter(Math.max(256, text.length));
+      w.writeU8(1); // hasRow0 = 1
+      w.writeStr(row0);
+      w.writeU8(chosenDelim);
+      w.writeU8((info.crlf ? 1 : 0) | (info.trailing ? 2 : 0));
+      w.writeUVarint(parsed.length);
+      w.writeUVarint(colCount);
+
+      for (let c = 0; c < colCount; c++) {
+        const colVals = new Array(parsed.length);
+        for (let r = 0; r < parsed.length; r++) colVals[r] = parsed[r][c];
+        const colEnc = encodeColumn(colVals);
+        w.writeU8(colEnc.type);
+        w.writeUVarint(colEnc.bytes.byteLength);
+        w.writeBytes(colEnc.bytes);
+      }
+      return { bytes: w.toUint8(), rowCount: info.lines.length };
+    }
+
+    function decodeCsvPayload(bytes) {
+      const r = new ByteReader(bytes);
+      const hasRow0 = r.readU8();
+      const row0 = hasRow0 ? r.readStr() : null;
+      const delim = String.fromCharCode(r.readU8());
+      const eolFlags = r.readU8();
+      const eol = (eolFlags & 1) ? '\r\n' : '\n';
+      const trailing = (eolFlags & 2) !== 0;
+      const dataCount = r.readUVarint();
+      const colCount = r.readUVarint();
+      const cols = new Array(colCount);
+      for (let c = 0; c < colCount; c++) cols[c] = decodeColumn(r, dataCount);
+      const lines = new Array((hasRow0 ? 1 : 0) + dataCount);
+      let idx = 0;
+      if (hasRow0) lines[idx++] = row0;
+      const rowBuf = new Array(colCount);
+      for (let i = 0; i < dataCount; i++) {
+        for (let c = 0; c < colCount; c++) rowBuf[c] = cols[c][i];
+        lines[idx++] = rowBuf.join(delim);
+      }
+      return enc.encode(lines.join(eol) + (trailing ? eol : ''));
+    }
+
+    function skipJsonStr(s, i) {
+      i++;
+      while (i < s.length) {
+        const c = s.charCodeAt(i);
+        if (c === 92) { i += 2; continue; }
+        if (c === 34) return i + 1;
+        i++;
+      }
+      return -1;
+    }
+
+    function skipJsonVal(s, i) {
+      if (i >= s.length) return -1;
+      const c = s.charCodeAt(i);
+      if (c === 34) return skipJsonStr(s, i);
+      if (c === 123 || c === 91) {
+        let depth = 0;
+        while (i < s.length) {
+          const k = s.charCodeAt(i);
+          if (k === 34) {
+            i = skipJsonStr(s, i);
+            if (i < 0) return -1;
+            continue;
+          }
+          if (k === 123 || k === 91) depth++;
+          else if (k === 125 || k === 93) {
+            depth--;
+            if (depth === 0) return i + 1;
+          }
+          i++;
+        }
+        return -1;
+      }
+      const st = i;
+      while (i < s.length) {
+        const k = s.charCodeAt(i);
+        if (k === 44 || k === 125 || k === 32 || k === 9) break;
+        i++;
+      }
+      return i > st ? i : -1;
+    }
+
+    function parseJsonObjStrict(line) {
+      if (line.length < 4 || line.charCodeAt(0) !== 123 || line.charCodeAt(line.length - 1) !== 125) return null;
+      let i = 1;
+      if (line.charCodeAt(i) !== 34) return null;
+      const rawKeys = [];
+      const rawVals = [];
+      let kvSep = null;
+      let pairSep = null;
+      while (i < line.length) {
+        if (line.charCodeAt(i) !== 34) return null;
+        const ke = skipJsonStr(line, i);
+        if (ke < 0) return null;
+        const rk = line.slice(i, ke);
+        i = ke;
+        const ksStart = i;
+        if (line.charCodeAt(i) !== 58) return null; // ':'
+        i++;
+        while (i < line.length && (line.charCodeAt(i) === 32 || line.charCodeAt(i) === 9)) i++;
+        const thisKv = line.slice(ksStart, i);
+        if (kvSep === null) kvSep = thisKv;
+        else if (kvSep !== thisKv) return null;
+
+        const ve = skipJsonVal(line, i);
+        if (ve < 0) return null;
+        rawKeys.push(rk);
+        rawVals.push(line.slice(i, ve));
+        i = ve;
+
+        if (i === line.length - 1 && line.charCodeAt(i) === 125) break;
+        const psStart = i;
+        if (line.charCodeAt(i) !== 44) return null; // ','
+        i++;
+        while (i < line.length && (line.charCodeAt(i) === 32 || line.charCodeAt(i) === 9)) i++;
+        const thisPair = line.slice(psStart, i);
+        if (pairSep === null) pairSep = thisPair;
+        else if (pairSep !== thisPair) return null;
+      }
+      if (rawKeys.length === 0 || rawKeys.length > 256) return null;
+      if (pairSep === null) pairSep = ',';
+      let rebuilt = '{';
+      for (let k = 0; k < rawKeys.length; k++) {
+        if (k > 0) rebuilt += pairSep;
+        rebuilt += rawKeys[k] + kvSep + rawVals[k];
+      }
+      rebuilt += '}';
+      if (rebuilt !== line) return null;
+      return { rawKeys, rawVals, kvSep, pairSep };
+    }
+
+    function tryEncodeJsonl(text) {
+      const info = splitLinesStrict(text);
+      if (!info) return null;
+      // Quick pre-check
+      let braceLines = 0;
+      const sample = Math.min(info.lines.length, 20);
+      for (let i = 0; i < sample; i++) if (info.lines[i].startsWith('{')) braceLines++;
+      if (braceLines < Math.ceil(sample * 0.5)) return null;
+
+      const schemaMap = new Map();
+      const schemas = [];
+      const fallback = [];
+      const rowSids = new Uint32Array(info.lines.length);
+      let matched = 0;
+
+      for (let r = 0; r < info.lines.length; r++) {
+        const line = info.lines[r];
+        const parsed = parseJsonObjStrict(line);
+        if (!parsed) {
+          rowSids[r] = 0;
+          fallback.push(line);
+          continue;
+        }
+        const sig = parsed.kvSep.length + '|' + parsed.kvSep + '|' + parsed.pairSep.length + '|' + parsed.pairSep + '|' + parsed.rawKeys.join('\0');
+        let sid = schemaMap.get(sig);
+        if (sid === undefined) {
+          if (schemas.length >= 64) {
+            rowSids[r] = 0;
+            fallback.push(line);
+            continue;
+          }
+          sid = schemas.length + 1;
+          schemaMap.set(sig, sid);
+          const cols = new Array(parsed.rawKeys.length);
+          for (let c = 0; c < cols.length; c++) cols[c] = [];
+          schemas.push({ kvSep: parsed.kvSep, pairSep: parsed.pairSep, rawKeys: parsed.rawKeys, cols });
+        }
+        const sc = schemas[sid - 1];
+        for (let c = 0; c < parsed.rawVals.length; c++) sc.cols[c].push(parsed.rawVals[c]);
+        rowSids[r] = sid;
+        matched++;
+      }
+
+      if (matched < info.lines.length * 0.5 || schemas.length === 0) return null;
+
+      const w = new ByteWriter(Math.max(256, text.length));
+      w.writeU8((info.crlf ? 1 : 0) | (info.trailing ? 2 : 0));
+      w.writeUVarint(info.lines.length);
+      w.writeUVarint(fallback.length);
+      for (let i = 0; i < fallback.length; i++) w.writeStr(fallback[i]);
+      w.writeUVarint(schemas.length);
+      for (let s = 0; s < schemas.length; s++) {
+        const sc = schemas[s];
+        w.writeStr(sc.kvSep);
+        w.writeStr(sc.pairSep);
+        w.writeUVarint(sc.rawKeys.length);
+        for (let k = 0; k < sc.rawKeys.length; k++) w.writeStr(sc.rawKeys[k]);
+        const sRows = sc.cols[0].length;
+        w.writeUVarint(sRows);
+        for (let c = 0; c < sc.cols.length; c++) {
+          const ce = encodeColumn(sc.cols[c]);
+          w.writeU8(ce.type);
+          w.writeUVarint(ce.bytes.byteLength);
+          w.writeBytes(ce.bytes);
+        }
+      }
+      for (let r = 0; r < info.lines.length; r++) w.writeUVarint(rowSids[r]);
+      return { bytes: w.toUint8(), rowCount: info.lines.length };
+    }
+
+    function decodeJsonlPayload(bytes) {
+      const r = new ByteReader(bytes);
+      const eolFlags = r.readU8();
+      const eol = (eolFlags & 1) ? '\r\n' : '\n';
+      const trailing = (eolFlags & 2) !== 0;
+      const rowCount = r.readUVarint();
+      const fbCount = r.readUVarint();
+      const fallback = new Array(fbCount);
+      for (let i = 0; i < fbCount; i++) fallback[i] = r.readStr();
+      const sCount = r.readUVarint();
+      const schemas = new Array(sCount);
+      for (let s = 0; s < sCount; s++) {
+        const kvSep = r.readStr();
+        const pairSep = r.readStr();
+        const kCount = r.readUVarint();
+        const rawKeys = new Array(kCount);
+        for (let k = 0; k < kCount; k++) rawKeys[k] = r.readStr();
+        const sRows = r.readUVarint();
+        const cols = new Array(kCount);
+        for (let c = 0; c < kCount; c++) cols[c] = decodeColumn(r, sRows);
+        schemas[s] = { kvSep, pairSep, rawKeys, cols, cur: 0 };
+      }
+      const lines = new Array(rowCount);
+      let fbIdx = 0;
+      for (let i = 0; i < rowCount; i++) {
+        const sid = r.readUVarint();
+        if (sid === 0) {
+          lines[i] = fallback[fbIdx++];
+        } else {
+          const sc = schemas[sid - 1];
+          const cur = sc.cur++;
+          let s = '{';
+          for (let c = 0; c < sc.rawKeys.length; c++) {
+            if (c > 0) s += sc.pairSep;
+            s += sc.rawKeys[c] + sc.kvSep + sc.cols[c][cur];
+          }
+          lines[i] = s + '}';
+        }
+      }
+      return enc.encode(lines.join(eol) + (trailing ? eol : ''));
+    }
+
+    function matchMagic(bytes, pos, magic) {
+      if (pos + 4 > bytes.byteLength) return false;
+      for (let i = 0; i < 4; i++) if (bytes[pos + i] !== magic[i]) return false;
+      return true;
+    }
+
+    async function readCmt2Index(file) {
+      if (file.size < 26) throw new Error('File too small to be CMT2.');
+      const tail = new Uint8Array(await file.slice(file.size - 16, file.size).arrayBuffer());
+      if (!matchMagic(tail, 12, EOT2_MAGIC)) throw new Error('Missing CMT2 footer index (EOT2).');
+      const tv = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
+      const indexOffset = tv.getBigUint64(0, true);
+      const indexLen = tv.getUint32(8, true);
+      if (indexOffset + BigInt(indexLen) + 16n !== BigInt(file.size)) {
+        throw new Error('CMT2 footer index length mismatch.');
+      }
+      const cidxBytes = new Uint8Array(await file.slice(Number(indexOffset), Number(indexOffset) + indexLen).arrayBuffer());
+      if (!matchMagic(cidxBytes, 0, CIDX_MAGIC)) throw new Error('Invalid CIDX block.');
+      const r = new ByteReader(cidxBytes);
+      r.pos = 4;
+      const chunkCount = r.readU32LE();
+      const entries = new Array(chunkCount);
+      for (let i = 0; i < chunkCount; i++) {
+        const offset = r.readU64LE();
+        const compLen = r.readU32LE();
+        const rawLen = r.readU32LE();
+        const rowCount = r.readU32LE();
+        const crc = r.readU32LE();
+        const codec = r.readU8();
+        const bloomFlag = r.readU8();
+        const bloomBytes = bloomFlag === 1 ? r.readBytes(BLOOM_BYTES) : null;
+        entries[i] = { offset, compLen, rawLen, rowCount, crc, codec, bloomFlag, bloomBytes };
+      }
+      return entries;
+    }
+
+    function decompressChunkPayload(zstd, entry, compBytes) {
+      let raw;
+      if (entry.codec === CODEC_STORE) {
+        raw = compBytes;
+      } else if (entry.codec === CODEC_RAW_ZSTD) {
+        raw = zstdDecompressBytes(zstd, compBytes);
+      } else if (entry.codec === CODEC_CSV_COL) {
+        raw = decodeCsvPayload(zstdDecompressBytes(zstd, compBytes));
+      } else if (entry.codec === CODEC_JSONL_COL) {
+        raw = decodeJsonlPayload(zstdDecompressBytes(zstd, compBytes));
+      } else {
+        throw new Error('Unsupported CMT2 chunk codec: ' + entry.codec);
+      }
+      if (raw.byteLength !== entry.rawLen) throw new Error('Chunk byte length mismatch (corrupt archive).');
+      if (crc32(raw) !== entry.crc) throw new Error('Chunk CRC-32 check failed (corrupt archive).');
+      return raw;
+    }
+
+    self.onmessage = async (e) => {
+      const msg = e.data;
+      if (msg.type === 'ack') {
+        if (ackResolver) { const r = ackResolver; ackResolver = null; r(); }
+        return;
+      }
+      try {
+        const zstd = await getZstd();
+
+        if (msg.type === 'compress_cmt1') {
+          self.postMessage({ type: 'stage', text: 'Compressing (Classic CMT1, level ' + msg.level + ')...' });
+          const header = new Uint8Array(msg.headerBytes);
+          await emitChunk(header);
+          zstd.resetCompression(msg.level);
+          const file = msg.file;
+          for (let off = 0; off < file.size; off += TARGET_CHUNK) {
+            const slice = new Uint8Array(await file.slice(off, Math.min(file.size, off + TARGET_CHUNK)).arrayBuffer());
+            const out = zstd.compressChunk(slice);
+            if (out && out.byteLength > 0) await emitChunk(out);
+            self.postMessage({ type: 'progress', processed: Math.min(file.size, off + slice.byteLength), total: file.size });
+          }
+          const tail = zstd.compressEnd();
+          if (tail && tail.byteLength > 0) await emitChunk(tail);
+          self.postMessage({ type: 'done', stats: { format: 'CMT1', plainZstdTotal: 0, counts: { zstd: 1 } } });
+          return;
+        }
+
+        if (msg.type === 'compress_cmt2') {
+          const file = msg.file;
+          const level = msg.level;
+          const smart = msg.smart;
+          const header = new Uint8Array(msg.headerBytes);
+          await emitChunk(header);
+          let outOffset = BigInt(header.byteLength);
+          const entries = [];
+          let plainZstdTotal = 0;
+          const counts = { csv: 0, jsonl: 0, zstd: 0, store: 0 };
+
+          const extMatch = (file.name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+          const ext = extMatch ? extMatch[1] : '';
+          const binExts = new Set(['jpg','jpeg','png','webp','avif','gif','mp4','mkv','mov','avi','mp3','aac','flac','zip','gz','7z','rar','tar','pdf','docx','xlsx','pptx','exe','dll','wasm']);
+          const headSample = new Uint8Array(await file.slice(0, Math.min(file.size, 8192)).arrayBuffer());
+          let looksBinary = binExts.has(ext) || headSample.indexOf(0) !== -1;
+
+          self.postMessage({ type: 'stage', text: smart ? 'Analyzing & compressing (Smart CMT2)...' : 'Compressing (Zstd CMT2)...' });
+
+          let off = 0;
+          while (off < file.size) {
+            let end = Math.min(file.size, off + TARGET_CHUNK);
+            if (end < file.size && !looksBinary) {
+              const tail = new Uint8Array(await file.slice(end, Math.min(file.size, end + LOOKAHEAD)).arrayBuffer());
+              const nl = tail.indexOf(10);
+              if (nl !== -1) end += nl + 1;
+            }
+            const rawBytes = new Uint8Array(await file.slice(off, end).arrayBuffer());
+            off = end;
+
+            const chunkCrc = crc32(rawBytes);
+            let text = null;
+            if (!looksBinary) {
+              try { text = decFatal.decode(rawBytes); } catch (_) { looksBinary = true; }
+            }
+
+            let rowCount = 0;
+            let bloom = { flag: 0, bytes: null };
+            if (text !== null) {
+              rowCount = countLinesQuick(rawBytes);
+              bloom = buildBloom(text);
+            }
+
+            const rawZstd = zstdCompressBytes(zstd, rawBytes, level);
+            plainZstdTotal += Math.min(rawZstd.byteLength, rawBytes.byteLength);
+
+            let bestCodec = CODEC_RAW_ZSTD;
+            let bestBytes = rawZstd;
+            if (rawBytes.byteLength <= bestBytes.byteLength) {
+              bestCodec = CODEC_STORE;
+              bestBytes = rawBytes;
+            }
+
+            if (smart && text !== null) {
+              const isJsonlHint = ext === 'jsonl' || ext === 'ndjson' || text.startsWith('{');
+              if (ext === 'csv' || ext === 'tsv' || !isJsonlHint) {
+                const csvRes = tryEncodeCsv(text);
+                if (csvRes) {
+                  const csvZstd = zstdCompressBytes(zstd, csvRes.bytes, level);
+                  if (csvZstd.byteLength < bestBytes.byteLength) {
+                    bestCodec = CODEC_CSV_COL;
+                    bestBytes = csvZstd;
+                    rowCount = csvRes.rowCount;
+                  }
+                }
+              }
+              if (isJsonlHint || (bestCodec !== CODEC_CSV_COL && ext === 'json')) {
+                const jlRes = tryEncodeJsonl(text);
+                if (jlRes) {
+                  const jlZstd = zstdCompressBytes(zstd, jlRes.bytes, level);
+                  if (jlZstd.byteLength < bestBytes.byteLength) {
+                    bestCodec = CODEC_JSONL_COL;
+                    bestBytes = jlZstd;
+                    rowCount = jlRes.rowCount;
+                  }
+                }
+              }
+            }
+
+            if (bestCodec === CODEC_CSV_COL) counts.csv++;
+            else if (bestCodec === CODEC_JSONL_COL) counts.jsonl++;
+            else if (bestCodec === CODEC_STORE) counts.store++;
+            else counts.zstd++;
+
+            await emitChunk(bestBytes);
+            entries.push({
+              offset: outOffset,
+              compLen: bestBytes.byteLength,
+              rawLen: rawBytes.byteLength,
+              rowCount,
+              crc: chunkCrc,
+              codec: bestCodec,
+              bloomFlag: bloom.flag,
+              bloomBytes: bloom.bytes
+            });
+            outOffset += BigInt(bestBytes.byteLength);
+            self.postMessage({ type: 'progress', processed: off, total: file.size });
+          }
+
+          // Write CIDX footer index + 16-byte EOT2 trailer
+          const idxW = new ByteWriter(8 + entries.length * 32);
+          idxW.writeBytes(new Uint8Array(CIDX_MAGIC));
+          idxW.writeU32LE(entries.length);
+          for (const en of entries) {
+            idxW.writeU64LE(en.offset);
+            idxW.writeU32LE(en.compLen);
+            idxW.writeU32LE(en.rawLen);
+            idxW.writeU32LE(en.rowCount);
+            idxW.writeU32LE(en.crc);
+            idxW.writeU8(en.codec);
+            idxW.writeU8(en.bloomFlag);
+            if (en.bloomFlag === 1) idxW.writeBytes(en.bloomBytes);
+          }
+          const cidx = idxW.toUint8();
+          await emitChunk(cidx);
+
+          const trW = new ByteWriter(16);
+          trW.writeU64LE(outOffset);
+          trW.writeU32LE(cidx.byteLength);
+          trW.writeBytes(new Uint8Array(EOT2_MAGIC));
+          await emitChunk(trW.toUint8());
+
+          self.postMessage({
+            type: 'done',
+            stats: { format: 'CMT2', level, chunks: entries.length, plainZstdTotal, counts }
+          });
+          return;
+        }
+
+        if (msg.type === 'decompress_cmt2') {
+          self.postMessage({ type: 'stage', text: 'Reading CMT2 index...' });
+          const entries = await readCmt2Index(msg.file);
+          let totalRaw = 0;
+          for (const en of entries) totalRaw += en.rawLen;
+          let doneRaw = 0;
+          const counts = { csv: 0, jsonl: 0, zstd: 0, store: 0 };
+
+          self.postMessage({ type: 'stage', text: 'Restoring & verifying CRC-32...' });
+          for (const en of entries) {
+            const compBytes = new Uint8Array(await msg.file.slice(Number(en.offset), Number(en.offset) + en.compLen).arrayBuffer());
+            const raw = decompressChunkPayload(zstd, en, compBytes);
+            if (en.codec === CODEC_CSV_COL) counts.csv++;
+            else if (en.codec === CODEC_JSONL_COL) counts.jsonl++;
+            else if (en.codec === CODEC_STORE) counts.store++;
+            else counts.zstd++;
+            await emitChunk(raw);
+            doneRaw += raw.byteLength;
+            self.postMessage({ type: 'progress', processed: doneRaw, total: totalRaw });
+          }
+          self.postMessage({ type: 'done', stats: { format: 'CMT2', chunks: entries.length, counts, crcOk: true } });
+          return;
+        }
+
+        if (msg.type === 'decompress_stream') {
+          self.postMessage({ type: 'stage', text: 'Decompressing ' + (msg.legacy ? 'legacy .cmt' : 'CMT1') + '...' });
+          const file = msg.file;
+          const dataOffset = msg.dataOffset || 0;
+          const total = Math.max(0, file.size - dataOffset);
+          zstd.resetDecompression();
+          for (let off = dataOffset; off < file.size; off += TARGET_CHUNK) {
+            const slice = new Uint8Array(await file.slice(off, Math.min(file.size, off + TARGET_CHUNK)).arrayBuffer());
+            const out = zstd.decompressChunk(slice);
+            if (out && out.byteLength > 0) await emitChunk(out);
+            self.postMessage({ type: 'progress', processed: Math.min(total, (off - dataOffset) + slice.byteLength), total });
+          }
+          const tail = zstd.decompressEnd();
+          if (tail && tail.byteLength > 0) await emitChunk(tail);
+          self.postMessage({ type: 'done', stats: { format: msg.legacy ? 'Legacy' : 'CMT1' } });
+          return;
+        }
+
+        if (msg.type === 'search_cmt2') {
+          const t0 = performance.now();
+          self.postMessage({ type: 'stage', text: 'Reading CMT2 footer index...' });
+          const entries = await readCmt2Index(msg.file);
+          const qRaw = msg.query;
+          const caseSens = msg.caseSensitive;
+          const qCmp = caseSens ? qRaw : qRaw.toLowerCase();
+          const isAscii = /^[\x00-\x7F]+$/.test(qRaw);
+          const canBloom = !caseSens && isAscii && qCmp.length >= 3;
+          const qBytes = canBloom ? enc.encode(qCmp) : null;
+
+          const matches = [];
+          let scanned = 0;
+          let skipped = 0;
+          let bytesRead = 16;
+          let lineBase = 0;
+
+          for (let i = 0; i < entries.length; i++) {
+            const en = entries[i];
+            if (matches.length >= msg.limit) {
+              skipped += (entries.length - i);
+              break;
+            }
+            if (en.bloomFlag === 0 && en.codec === CODEC_STORE && en.rowCount === 0) {
+              skipped++;
+              continue;
+            }
+            if (canBloom && en.bloomFlag === 1 && !bloomMightMatch(qBytes, en.bloomBytes)) {
+              skipped++;
+              lineBase += en.rowCount;
+              self.postMessage({ type: 'progress', processed: i + 1, total: entries.length });
+              continue;
+            }
+            scanned++;
+            bytesRead += en.compLen;
+            const compBytes = new Uint8Array(await msg.file.slice(Number(en.offset), Number(en.offset) + en.compLen).arrayBuffer());
+            const raw = decompressChunkPayload(zstd, en, compBytes);
+            const text = decLoose.decode(raw);
+            const lines = text.split(/\r?\n/);
+            for (let li = 0; li < lines.length; li++) {
+              const ln = lines[li];
+              const hay = caseSens ? ln : ln.toLowerCase();
+              if (hay.indexOf(qCmp) !== -1) {
+                matches.push({ chunk: i + 1, line: lineBase + li + 1, text: ln.slice(0, 320) });
+                if (matches.length >= msg.limit) break;
+              }
+            }
+            lineBase += en.rowCount;
+            self.postMessage({ type: 'progress', processed: i + 1, total: entries.length });
+          }
+
+          self.postMessage({
+            type: 'search_done',
+            matches,
+            totalChunks: entries.length,
+            scanned,
+            skipped,
+            bytesRead,
+            elapsedMs: Math.round(performance.now() - t0)
+          });
+        }
+      } catch (err) {
+        ackResolver = null;
+        self.postMessage({ type: 'error', message: (err && err.message) ? err.message : String(err) });
+      }
+    };
+  </script>
+
   <script type="module">
-    const ZSTD_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@hpcc-js/wasm-zstd@1.19.1/+esm';
-    const CMT_MAGIC = [0x43, 0x4d, 0x54, 0x31]; // "CMT1"
+    const CMT1_MAGIC = [0x43, 0x4d, 0x54, 0x31];
+    const CMT2_MAGIC = [0x43, 0x4d, 0x54, 0x32];
     const MAX_NAME_BYTES = 1024;
-    const CHUNK_SIZE = 1024 * 1024; // 1 MB slices
     const SUPPORTS_DIRECT_SAVE = typeof window.showSaveFilePicker === 'function';
 
-    const workerSource = [
-      "const ZSTD_URL = '" + ZSTD_MODULE_URL + "';",
-      'let zstdPromise = null;',
-      'let ackResolver = null;',
-      'async function getZstd() {',
-      '  if (!zstdPromise) {',
-      '    zstdPromise = import(ZSTD_URL).then(async (mod) => {',
-      '      if (!mod || !mod.Zstd || typeof mod.Zstd.load !== "function") {',
-      '        throw new Error("Could not load Zstd WebAssembly module.");',
-      '      }',
-      '      return await mod.Zstd.load();',
-      '    });',
-      '  }',
-      '  return await zstdPromise;',
-      '}',
-      'function waitAck() {',
-      '  return new Promise((resolve, reject) => {',
-      '    ackResolver = { resolve, reject };',
-      '  });',
-      '}',
-      'async function emitChunk(bytes) {',
-      '  self.postMessage({ type: "chunk", buffer: bytes.buffer }, [bytes.buffer]);',
-      '  await waitAck();',
-      '}',
-      'self.onmessage = async (e) => {',
-      '  const msg = e.data;',
-      '  if (msg.type === "ack") {',
-      '    if (ackResolver) {',
-      '      const r = ackResolver;',
-      '      ackResolver = null;',
-      '      r.resolve();',
-      '    }',
-      '    return;',
-      '  }',
-      '  if (msg.type === "run") {',
-      '    try {',
-      '      self.postMessage({ type: "stage", text: "Loading Zstd WebAssembly engine..." });',
-      '      const zstd = await getZstd();',
-      '      const file = msg.file;',
-      '      const chunkSize = msg.chunkSize;',
-      '      if (msg.mode === "compress") {',
-      '        self.postMessage({ type: "stage", text: "Compressing locally..." });',
-      '        await emitChunk(new Uint8Array(msg.headerBytes));',
-      '        zstd.resetCompression(3);',
-      '        for (let offset = 0; offset < file.size; offset += chunkSize) {',
-      '          const slice = new Uint8Array(await file.slice(offset, offset + chunkSize).arrayBuffer());',
-      '          const out = zstd.compressChunk(slice);',
-      '          if (out && out.byteLength > 0) {',
-      '            await emitChunk(out.slice());',
-      '          }',
-      '          self.postMessage({',
-      '            type: "progress",',
-      '            processed: Math.min(file.size, offset + slice.byteLength),',
-      '            total: file.size',
-      '          });',
-      '        }',
-      '        const tail = zstd.compressEnd();',
-      '        if (tail && tail.byteLength > 0) {',
-      '          await emitChunk(tail.slice());',
-      '        }',
-      '        self.postMessage({ type: "done" });',
-      '      } else {',
-      '        self.postMessage({ type: "stage", text: "Decompressing locally..." });',
-      '        const dataOffset = msg.dataOffset || 0;',
-      '        const total = Math.max(0, file.size - dataOffset);',
-      '        zstd.resetDecompression();',
-      '        for (let offset = dataOffset; offset < file.size; offset += chunkSize) {',
-      '          const slice = new Uint8Array(await file.slice(offset, offset + chunkSize).arrayBuffer());',
-      '          const out = zstd.decompressChunk(slice);',
-      '          if (out && out.byteLength > 0) {',
-      '            await emitChunk(out.slice());',
-      '          }',
-      '          self.postMessage({',
-      '            type: "progress",',
-      '            processed: Math.min(total, (offset - dataOffset) + slice.byteLength),',
-      '            total: total',
-      '          });',
-      '        }',
-      '        const tail = zstd.decompressEnd();',
-      '        if (tail && tail.byteLength > 0) {',
-      '          await emitChunk(tail.slice());',
-      '        }',
-      '        self.postMessage({ type: "done" });',
-      '      }',
-      '    } catch (err) {',
-      '      ackResolver = null;',
-      '      self.postMessage({ type: "error", message: (err && err.message) ? err.message : String(err) });',
-      '    }',
-      '  }',
-      '};'
-    ].join('\n');
-
     let worker = null;
-    let mode = 'compress';
-    let currentFile = null;
-    let cmtInfo = null;
     let busy = false;
+    let activeTab = 'compress';
+
+    let compFile = null;
+    let decFile = null;
+    let decInfo = null;
+    let srchFile = null;
+    let imgFile = null;
+    let webpCanvasOk = null;
 
     const statusBadge = document.getElementById('statusBadge');
     const badgeText = document.getElementById('badgeText');
-    const tabCompress = document.getElementById('tabCompress');
-    const tabDecompress = document.getElementById('tabDecompress');
-    const fileInput = document.getElementById('fileInput');
-    const dropzone = document.getElementById('dropzone');
-    const dropTitle = document.getElementById('dropTitle');
-    const dropSub = document.getElementById('dropSub');
-    const selectedFile = document.getElementById('selectedFile');
-    const selectedName = document.getElementById('selectedName');
-    const selectedSize = document.getElementById('selectedSize');
-    const detectedNote = document.getElementById('detectedNote');
-    const outputNameField = document.getElementById('outputNameField');
-    const outputNameInput = document.getElementById('outputName');
-    const directSaveRow = document.getElementById('directSaveRow');
-    const directSaveToggle = document.getElementById('directSaveToggle');
-    const actionBtn = document.getElementById('actionBtn');
     const progressWrap = document.getElementById('progressWrap');
     const progressFill = document.getElementById('progressFill');
     const statusText = document.getElementById('statusText');
     const resultBox = document.getElementById('resultBox');
-    const statInLabel = document.getElementById('statInLabel');
-    const statOutLabel = document.getElementById('statOutLabel');
-    const statThirdLabel = document.getElementById('statThirdLabel');
-    const statInVal = document.getElementById('statInVal');
-    const statOutVal = document.getElementById('statOutVal');
-    const statThirdVal = document.getElementById('statThirdVal');
+    const st1L = document.getElementById('st1L'), st1V = document.getElementById('st1V');
+    const st2L = document.getElementById('st2L'), st2V = document.getElementById('st2V');
+    const st3L = document.getElementById('st3L'), st3V = document.getElementById('st3V');
+    const st4L = document.getElementById('st4L'), st4V = document.getElementById('st4V');
     const resultNote = document.getElementById('resultNote');
     const downloadLink = document.getElementById('downloadLink');
     const historySection = document.getElementById('historySection');
     const historyList = document.getElementById('historyList');
 
     if (SUPPORTS_DIRECT_SAVE) {
-      directSaveRow.style.display = 'flex';
-    } else {
-      directSaveToggle.checked = false;
+      document.getElementById('compDirectRow').style.display = 'flex';
+      document.getElementById('decDirectRow').style.display = 'flex';
     }
 
     function getWorker() {
       if (!worker) {
-        const blobUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
-        worker = new Worker(blobUrl, { type: 'module' });
+        const code = document.getElementById('worker-code').textContent;
+        const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+        worker = new Worker(url, { type: 'module' });
       }
       return worker;
     }
 
-    function formatBytes(bytes) {
-      if (bytes < 1024) return bytes + ' B';
-      const units = ['KB', 'MB', 'GB', 'TB'];
-      let val = bytes / 1024;
-      let idx = 0;
-      while (val >= 1024 && idx < units.length - 1) {
-        val /= 1024;
-        idx++;
-      }
-      return val.toFixed(2) + ' ' + units[idx];
+    function fmtBytes(b) {
+      if (b < 1024) return b + ' B';
+      const u = ['KB', 'MB', 'GB', 'TB'];
+      let v = b / 1024, i = 0;
+      while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+      return v.toFixed(2) + ' ' + u[i];
+    }
+
+    function fmtPct(orig, out) {
+      if (!orig) return '—';
+      const p = (1 - out / orig) * 100;
+      return p >= 0 ? '-' + p.toFixed(1) + '%' : '+' + Math.abs(p).toFixed(1) + '%';
     }
 
     function truncateUtf8(str, maxBytes) {
-      const encoder = new TextEncoder();
-      let result = '';
-      let used = 0;
+      const e = new TextEncoder();
+      let res = '', used = 0;
       for (const ch of str) {
-        const len = encoder.encode(ch).length;
-        if (used + len > maxBytes) break;
-        result += ch;
-        used += len;
+        const l = e.encode(ch).length;
+        if (used + l > maxBytes) break;
+        res += ch; used += l;
       }
-      return result;
+      return res;
     }
 
-    function sanitizeFilename(raw) {
+    function sanitizeName(raw) {
       const parts = String(raw || '').split(/[\\/]/);
       const base = parts[parts.length - 1] || '';
-      const forbidden = new Set(['<', '>', ':', '"', '/', '\\', '|', '?', '*']);
-      let cleaned = '';
+      const bad = new Set(['<','>',':','"','/','\\','|','?','*']);
+      let s = '';
       for (const ch of base) {
         const code = ch.charCodeAt(0);
-        if (code <= 0x1f || code === 0x7f || forbidden.has(ch)) continue;
-        cleaned += ch;
+        if (code <= 0x1f || code === 0x7f || bad.has(ch)) continue;
+        s += ch;
       }
-      const trimmed = cleaned.trim().replace(/\.+$/, '');
-      const limited = truncateUtf8(trimmed, MAX_NAME_BYTES).trim().replace(/\.+$/, '');
-      if (!limited || limited === '.' || limited === '..') return 'file.bin';
-      return limited;
+      const lim = truncateUtf8(s.trim().replace(/\.+$/, ''), MAX_NAME_BYTES).trim().replace(/\.+$/, '');
+      return (!lim || lim === '.' || lim === '..') ? 'file.bin' : lim;
     }
 
-    function legacyOutputName(uploaded) {
-      const base = sanitizeFilename(uploaded);
+    function legacyOutName(name) {
+      const base = sanitizeName(name);
       const dot = base.lastIndexOf('.');
-      let stripped = base;
-      if (dot > 0 && base.slice(dot + 1).toLowerCase() === 'cmt') {
-        stripped = base.slice(0, dot);
-      } else if (dot === 0 && base.slice(1).toLowerCase() === 'cmt') {
-        stripped = 'restored_file';
-      }
-      return stripped.includes('.')
-        ? sanitizeFilename(stripped)
-        : sanitizeFilename(stripped + '_restored.bin');
+      let s = (dot > 0 && base.slice(dot + 1).toLowerCase() === 'cmt') ? base.slice(0, dot) : base;
+      return s.includes('.') ? sanitizeName(s) : sanitizeName(s + '_restored.bin');
     }
 
     function makeCmt1Header(filename) {
-      const nameBytes = new TextEncoder().encode(filename);
-      const header = new Uint8Array(6 + nameBytes.length);
-      header[0] = CMT_MAGIC[0];
-      header[1] = CMT_MAGIC[1];
-      header[2] = CMT_MAGIC[2];
-      header[3] = CMT_MAGIC[3];
-      header[4] = nameBytes.length & 0xff;
-      header[5] = (nameBytes.length >> 8) & 0xff;
-      header.set(nameBytes, 6);
-      return header;
+      const nb = new TextEncoder().encode(filename);
+      const h = new Uint8Array(6 + nb.length);
+      h.set(CMT1_MAGIC, 0);
+      h[4] = nb.length & 0xff;
+      h[5] = (nb.length >> 8) & 0xff;
+      h.set(nb, 6);
+      return h;
     }
 
-    async function peekCmtHeader(file) {
-      const peekLen = Math.min(file.size, 6 + MAX_NAME_BYTES);
-      const bytes = new Uint8Array(await file.slice(0, peekLen).arrayBuffer());
-      const hasMagic =
-        bytes.length >= 4 &&
-        bytes[0] === CMT_MAGIC[0] &&
-        bytes[1] === CMT_MAGIC[1] &&
-        bytes[2] === CMT_MAGIC[2] &&
-        bytes[3] === CMT_MAGIC[3];
+    function makeCmt2Header(filename, level, smart) {
+      const nb = new TextEncoder().encode(filename);
+      const h = new Uint8Array(10 + nb.length);
+      h.set(CMT2_MAGIC, 0);
+      h[4] = 2; // version
+      h[5] = smart ? 1 : 0; // flags
+      h[6] = level & 0xff;
+      h[7] = 0; // reserved
+      h[8] = nb.length & 0xff;
+      h[9] = (nb.length >> 8) & 0xff;
+      h.set(nb, 10);
+      return h;
+    }
 
-      if (!hasMagic) {
-        return {
-          legacy: true,
-          filename: legacyOutputName(file.name),
-          dataOffset: 0
-        };
+    async function peekHeader(file) {
+      const b = new Uint8Array(await file.slice(0, Math.min(file.size, 10 + MAX_NAME_BYTES)).arrayBuffer());
+      const is2 = b.length >= 10 && CMT2_MAGIC.every((v, i) => b[i] === v);
+      if (is2) {
+        const nameLen = b[8] | (b[9] << 8);
+        if (nameLen === 0 || nameLen > MAX_NAME_BYTES || b.length < 10 + nameLen) {
+          throw new Error('Corrupt CMT2 header.');
+        }
+        const name = new TextDecoder('utf-8', { fatal: true }).decode(b.subarray(10, 10 + nameLen));
+        return { format: 'CMT2', level: b[6], filename: sanitizeName(name), dataOffset: 10 + nameLen };
       }
-
-      if (bytes.length < 6) {
-        throw new Error('Truncated CMT1 header.');
+      const is1 = b.length >= 6 && CMT1_MAGIC.every((v, i) => b[i] === v);
+      if (is1) {
+        const nameLen = b[4] | (b[5] << 8);
+        if (nameLen === 0 || nameLen > MAX_NAME_BYTES || b.length < 6 + nameLen) {
+          throw new Error('Corrupt CMT1 header.');
+        }
+        const name = new TextDecoder('utf-8', { fatal: true }).decode(b.subarray(6, 6 + nameLen));
+        return { format: 'CMT1', filename: sanitizeName(name), dataOffset: 6 + nameLen };
       }
-      const nameLen = bytes[4] | (bytes[5] << 8);
-      if (nameLen === 0 || nameLen > MAX_NAME_BYTES) {
-        throw new Error('Invalid filename length in CMT1 header.');
-      }
-      if (bytes.length < 6 + nameLen) {
-        throw new Error('Truncated filename in CMT1 header.');
-      }
-      const rawName = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(6, 6 + nameLen));
-      return {
-        legacy: false,
-        filename: sanitizeFilename(rawName),
-        dataOffset: 6 + nameLen
-      };
+      return { format: 'Legacy', filename: legacyOutName(file.name), dataOffset: 0 };
     }
 
     function setBadge(state, text) {
@@ -726,327 +1772,552 @@
       badgeText.textContent = text;
     }
 
-    function setMode(nextMode) {
-      if (busy) return;
-      mode = nextMode;
-      document.body.dataset.mode = mode;
-
-      const isComp = mode === 'compress';
-      tabCompress.classList.toggle('active', isComp);
-      tabDecompress.classList.toggle('active', !isComp);
-      tabCompress.setAttribute('aria-selected', String(isComp));
-      tabDecompress.setAttribute('aria-selected', String(!isComp));
-
-      fileInput.accept = isComp ? '' : '.cmt';
-      dropTitle.textContent = isComp
-        ? 'Drop a file here or click to browse'
-        : 'Drop a .cmt archive here or click to browse';
-      dropSub.textContent = isComp
-        ? 'Files stay on your device and output a CMT1-compatible .cmt archive'
-        : 'Automatically restores original filenames from CMT1 archives';
-      outputNameField.style.display = isComp ? 'none' : 'block';
-      actionBtn.textContent = isComp ? 'Compress Locally' : 'Decompress Locally';
-
-      currentFile = null;
-      cmtInfo = null;
-      fileInput.value = '';
-      selectedFile.style.display = 'none';
-      detectedNote.style.display = 'none';
-      actionBtn.disabled = true;
-      resultBox.style.display = 'none';
-      progressWrap.style.display = 'none';
-      statusText.classList.remove('error');
-    }
-
-    async function pickFile(file) {
-      if (!file || busy) return;
-      currentFile = file;
-      cmtInfo = null;
-      selectedName.textContent = file.name;
-      selectedSize.textContent = formatBytes(file.size);
-      selectedFile.style.display = 'flex';
-      detectedNote.style.display = 'none';
-      resultBox.style.display = 'none';
-      progressWrap.style.display = 'none';
-      statusText.classList.remove('error');
-
-      if (mode === 'decompress') {
-        if (file.size === 0) {
-          actionBtn.disabled = true;
-          progressWrap.style.display = 'block';
-          statusText.classList.add('error');
-          statusText.textContent = 'Selected .cmt file is empty.';
-          return;
-        }
-        try {
-          cmtInfo = await peekCmtHeader(file);
-          detectedNote.style.display = 'block';
-          detectedNote.textContent = cmtInfo.legacy
-            ? 'Legacy .cmt detected (no embedded filename). Default output: ' + cmtInfo.filename
-            : 'CMT1 header detected — original filename: ' + cmtInfo.filename;
-          actionBtn.disabled = false;
-        } catch (err) {
-          actionBtn.disabled = true;
-          progressWrap.style.display = 'block';
-          statusText.classList.add('error');
-          statusText.textContent = (err && err.message) ? err.message : 'Invalid .cmt header.';
-        }
+    function showStats(items, note, url, dlName) {
+      st1L.textContent = items[0][0]; st1V.textContent = items[0][1];
+      st2L.textContent = items[1][0]; st2V.textContent = items[1][1];
+      st3L.textContent = items[2][0]; st3V.textContent = items[2][1];
+      st4L.textContent = items[3][0]; st4V.textContent = items[3][1];
+      resultNote.textContent = note;
+      if (url) {
+        downloadLink.style.display = 'inline-block';
+        downloadLink.href = url;
+        downloadLink.download = dlName;
+        downloadLink.textContent = 'Download ' + dlName;
       } else {
-        actionBtn.disabled = false;
+        downloadLink.style.display = 'none';
       }
+      resultBox.style.display = 'block';
     }
 
-    function addHistoryItem(itemMode, outputName, inputSize, outputSize, downloadUrl) {
+    function addHistory(label, name, inSize, outSize, url) {
       historySection.style.display = 'block';
       const row = document.createElement('div');
       row.className = 'history-item';
-
       const info = document.createElement('div');
-      info.className = 'history-info';
-
-      const nameEl = document.createElement('span');
-      nameEl.className = 'history-name';
-      nameEl.textContent = outputName;
-
-      const subEl = document.createElement('div');
-      subEl.className = 'history-sub';
-      const label = itemMode === 'compress' ? 'Compressed' : 'Decompressed';
-      subEl.textContent = label + ' · ' + formatBytes(inputSize) + ' → ' + formatBytes(outputSize);
-
-      info.appendChild(nameEl);
-      info.appendChild(subEl);
-      row.appendChild(info);
-
-      if (downloadUrl) {
-        const dl = document.createElement('a');
-        dl.className = 'history-dl';
-        dl.href = downloadUrl;
-        dl.download = outputName;
-        dl.textContent = 'Download';
-        row.appendChild(dl);
+      const nm = document.createElement('span');
+      nm.className = 'history-name'; nm.textContent = name;
+      const sb = document.createElement('div');
+      sb.className = 'history-sub';
+      sb.textContent = label + ' · ' + fmtBytes(inSize) + ' → ' + fmtBytes(outSize) + ' (' + fmtPct(inSize, outSize) + ')';
+      info.appendChild(nm); info.appendChild(sb); row.appendChild(info);
+      if (url) {
+        const a = document.createElement('a');
+        a.className = 'history-dl'; a.href = url; a.download = name; a.textContent = 'Download';
+        row.appendChild(a);
       } else {
-        const savedTag = document.createElement('span');
-        savedTag.className = 'history-sub';
-        savedTag.textContent = 'Saved to disk';
-        row.appendChild(savedTag);
+        const t = document.createElement('span');
+        t.className = 'history-sub'; t.textContent = 'Saved to disk';
+        row.appendChild(t);
       }
-
       historyList.prepend(row);
     }
 
-    tabCompress.addEventListener('click', () => setMode('compress'));
-    tabDecompress.addEventListener('click', () => setMode('decompress'));
+    function formatCounts(c) {
+      if (!c) return '';
+      const parts = [];
+      if (c.csv) parts.push(c.csv + ' CSV-Col');
+      if (c.jsonl) parts.push(c.jsonl + ' JSONL-Col');
+      if (c.zstd) parts.push(c.zstd + ' Zstd');
+      if (c.store) parts.push(c.store + ' Stored');
+      return parts.join(' · ');
+    }
 
-    dropzone.addEventListener('click', () => {
-      if (!busy) fileInput.click();
+    function wireDrop(dropEl, inputEl, onFile) {
+      dropEl.addEventListener('click', () => { if (!busy) inputEl.click(); });
+      dropEl.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !busy) { e.preventDefault(); inputEl.click(); }
+      });
+      inputEl.addEventListener('change', () => { if (inputEl.files[0]) onFile(inputEl.files[0]); });
+      dropEl.addEventListener('dragover', (e) => { e.preventDefault(); if (!busy) dropEl.classList.add('dragover'); });
+      dropEl.addEventListener('dragleave', () => dropEl.classList.remove('dragover'));
+      dropEl.addEventListener('drop', (e) => {
+        e.preventDefault(); dropEl.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]);
+      });
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (busy) return;
+        activeTab = btn.dataset.tab;
+        document.body.dataset.tab = activeTab;
+        document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-' + activeTab));
+        resultBox.style.display = 'none';
+        progressWrap.style.display = 'none';
+        statusText.classList.remove('error');
+      });
     });
-    dropzone.addEventListener('keydown', (e) => {
-      if ((e.key === 'Enter' || e.key === ' ') && !busy) {
-        e.preventDefault();
-        fileInput.click();
+
+    // Compress setup
+    wireDrop(document.getElementById('compDrop'), document.getElementById('compFileInput'), (f) => {
+      compFile = f;
+      document.getElementById('compName').textContent = f.name;
+      document.getElementById('compSize').textContent = fmtBytes(f.size);
+      document.getElementById('compSelected').style.display = 'flex';
+      const hint = document.getElementById('compHint');
+      const ext = (f.name.split('.').pop() || '').toLowerCase();
+      hint.style.display = 'block';
+      if (['jpg','jpeg','mp4','mkv','mov','zip','gz','7z','mp3','webp','avif'].includes(ext)) {
+        hint.textContent = 'Already-compressed format detected: Lossless CMT2 will auto-STORE chunks if Zstd cannot shrink them. For smaller photos/videos, try the Media Studio tab.';
+      } else if (['csv','tsv','jsonl','ndjson','log','txt','json'].includes(ext)) {
+        hint.textContent = 'Structured/text format detected: Smart CMT2 will apply columnar/schema encoding when smaller than plain Zstd and attach a searchable footer index.';
+      } else {
+        hint.textContent = 'Ready to compress losslessly with Zstd inside a CMT2 archive.';
+      }
+      document.getElementById('compBtn').disabled = f.size === 0;
+    });
+
+    // Decompress setup
+    wireDrop(document.getElementById('decDrop'), document.getElementById('decFileInput'), async (f) => {
+      decFile = f; decInfo = null;
+      document.getElementById('decName').textContent = f.name;
+      document.getElementById('decSize').textContent = fmtBytes(f.size);
+      document.getElementById('decSelected').style.display = 'flex';
+      const hint = document.getElementById('decHint');
+      hint.style.display = 'block';
+      try {
+        decInfo = await peekHeader(f);
+        hint.textContent = decInfo.format === 'Legacy'
+          ? 'Legacy headerless .cmt detected. Default output: ' + decInfo.filename
+          : decInfo.format + ' detected — original filename: ' + decInfo.filename;
+        document.getElementById('decBtn').disabled = f.size === 0;
+      } catch (err) {
+        hint.textContent = err.message || 'Invalid .cmt header.';
+        document.getElementById('decBtn').disabled = true;
       }
     });
-    fileInput.addEventListener('change', () => pickFile(fileInput.files[0]));
 
-    dropzone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      if (!busy) dropzone.classList.add('dragover');
-    });
-    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-    dropzone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        pickFile(e.dataTransfer.files[0]);
-      }
-    });
-
-    actionBtn.addEventListener('click', async () => {
-      if (!currentFile || busy) return;
-
-      if (currentFile.size === 0) {
-        progressWrap.style.display = 'block';
-        statusText.classList.add('error');
-        statusText.textContent = 'Selected file is empty.';
-        return;
-      }
-
-      const itemMode = mode;
-      const customName = outputNameInput.value.trim();
-      const targetName = itemMode === 'compress'
-        ? sanitizeFilename(currentFile.name) + '.cmt'
-        : (customName ? sanitizeFilename(customName) : cmtInfo.filename);
-
-      const useDirectSave = SUPPORTS_DIRECT_SAVE && directSaveToggle.checked;
-      let writable = null;
-      let blobParts = [];
-
-      if (useDirectSave) {
-        try {
-          const handle = await window.showSaveFilePicker({ suggestedName: targetName });
-          writable = await handle.createWritable();
-        } catch (err) {
-          if (err && err.name === 'AbortError') {
-            progressWrap.style.display = 'block';
-            statusText.classList.remove('error');
-            statusText.textContent = 'Save cancelled.';
-            return;
-          }
-          progressWrap.style.display = 'block';
-          statusText.classList.add('error');
-          statusText.textContent = 'Could not open destination file: ' + (err.message || err);
-          return;
+    // Search setup
+    wireDrop(document.getElementById('srchDrop'), document.getElementById('srchFileInput'), async (f) => {
+      srchFile = f;
+      document.getElementById('srchName').textContent = f.name;
+      document.getElementById('srchSize').textContent = fmtBytes(f.size);
+      document.getElementById('srchSelected').style.display = 'flex';
+      const hint = document.getElementById('srchHint');
+      hint.style.display = 'block';
+      try {
+        const info = await peekHeader(f);
+        if (info.format !== 'CMT2') {
+          hint.textContent = info.format + ' archives have no search index. Re-compress with Smart CMT2 to search without unpacking.';
+          document.getElementById('srchBtn').disabled = true;
+        } else {
+          hint.textContent = 'CMT2 indexed archive detected (' + info.filename + '). Enter text below to search.';
+          document.getElementById('srchBtn').disabled = false;
         }
+      } catch (err) {
+        hint.textContent = err.message || 'Invalid file.';
+        document.getElementById('srchBtn').disabled = true;
       }
+    });
+
+    async function runWorkerStreamJob(payload, transfers, useDirect, targetName) {
+      let writable = null;
+      let parts = [];
+      if (useDirect) {
+        const handle = await window.showSaveFilePicker({ suggestedName: targetName });
+        writable = await handle.createWritable();
+      }
+      let outSize = 0;
+      const w = getWorker();
+      try {
+        const stats = await new Promise((resolve, reject) => {
+          w.onerror = (ev) => reject(new Error(ev.message || 'Worker error.'));
+          w.onmessage = async (ev) => {
+            const m = ev.data;
+            if (m.type === 'stage') { statusText.textContent = m.text; return; }
+            if (m.type === 'progress') {
+              const pct = m.total > 0 ? Math.min(100, Math.round((m.processed / m.total) * 100)) : 100;
+              progressFill.style.width = pct + '%';
+              statusText.textContent = pct + '% (' + fmtBytes(m.processed) + ' / ' + fmtBytes(m.total) + ')';
+              return;
+            }
+            if (m.type === 'chunk') {
+              const chunk = new Uint8Array(m.buffer);
+              outSize += chunk.byteLength;
+              try {
+                if (writable) await writable.write(chunk);
+                else parts.push(chunk);
+                w.postMessage({ type: 'ack' });
+              } catch (we) { reject(we); }
+              return;
+            }
+            if (m.type === 'done') { resolve(m.stats); return; }
+            if (m.type === 'error') { reject(new Error(m.message)); }
+          };
+          w.postMessage(payload, transfers);
+        });
+        let url = null;
+        if (writable) { await writable.close(); writable = null; }
+        else { url = URL.createObjectURL(new Blob(parts, { type: 'application/octet-stream' })); parts = []; }
+        return { outSize, url, stats };
+      } catch (err) {
+        if (writable) await writable.abort().catch(() => {});
+        parts = [];
+        throw err;
+      }
+    }
+
+    // COMPRESS CLICK
+    document.getElementById('compBtn').addEventListener('click', async () => {
+      if (!compFile || busy) return;
+      const modeVal = document.getElementById('compMode').value;
+      const level = parseInt(document.getElementById('compLevel').value, 10);
+      const safeName = sanitizeName(compFile.name);
+      const targetName = safeName + '.cmt';
+      const useDirect = SUPPORTS_DIRECT_SAVE && document.getElementById('compDirect').checked;
 
       busy = true;
-      actionBtn.disabled = true;
+      document.getElementById('compBtn').disabled = true;
       resultBox.style.display = 'none';
       progressWrap.style.display = 'block';
       progressFill.style.width = '0%';
       statusText.classList.remove('error');
-      statusText.textContent = 'Starting...';
-      setBadge('busy', 'Processing...');
-
-      let outputSize = 0;
-      const activeWorker = getWorker();
+      setBadge('busy', 'Compressing...');
 
       try {
-        await new Promise((resolve, reject) => {
-          const cleanup = () => {
-            activeWorker.onmessage = null;
-            activeWorker.onerror = null;
-          };
-
-          activeWorker.onerror = (evt) => {
-            cleanup();
-            reject(new Error((evt && evt.message) || 'Worker failed to start.'));
-          };
-
-          activeWorker.onmessage = async (evt) => {
-            const msg = evt.data;
-            if (msg.type === 'stage') {
-              statusText.textContent = msg.text;
-              return;
-            }
-            if (msg.type === 'progress') {
-              const pct = msg.total > 0 ? Math.min(100, Math.round((msg.processed / msg.total) * 100)) : 100;
-              progressFill.style.width = pct + '%';
-              const verb = itemMode === 'compress' ? 'Compressing' : 'Decompressing';
-              statusText.textContent = verb + ' ' + pct + '% (' + formatBytes(msg.processed) + ' / ' + formatBytes(msg.total) + ')...';
-              return;
-            }
-            if (msg.type === 'chunk') {
-              const chunk = new Uint8Array(msg.buffer);
-              outputSize += chunk.byteLength;
-              try {
-                if (writable) {
-                  await writable.write(chunk);
-                } else {
-                  blobParts.push(chunk);
-                }
-                activeWorker.postMessage({ type: 'ack' });
-              } catch (writeErr) {
-                cleanup();
-                reject(writeErr);
-              }
-              return;
-            }
-            if (msg.type === 'done') {
-              cleanup();
-              resolve();
-              return;
-            }
-            if (msg.type === 'error') {
-              cleanup();
-              reject(new Error(msg.message));
-            }
-          };
-
-          if (itemMode === 'compress') {
-            const header = makeCmt1Header(sanitizeFilename(currentFile.name));
-            activeWorker.postMessage({
-              type: 'run',
-              mode: 'compress',
-              file: currentFile,
-              chunkSize: CHUNK_SIZE,
-              headerBytes: header.buffer
-            }, [header.buffer]);
-          } else {
-            activeWorker.postMessage({
-              type: 'run',
-              mode: 'decompress',
-              file: currentFile,
-              chunkSize: CHUNK_SIZE,
-              dataOffset: cmtInfo.dataOffset
-            });
-          }
-        });
-
-        let downloadUrl = null;
-        if (writable) {
-          await writable.close();
-          writable = null;
+        let payload, transfers;
+        if (modeVal === 'cmt1') {
+          const h = makeCmt1Header(safeName);
+          payload = { type: 'compress_cmt1', file: compFile, level, headerBytes: h.buffer };
+          transfers = [h.buffer];
         } else {
-          const blob = new Blob(blobParts, { type: 'application/octet-stream' });
-          blobParts = [];
-          downloadUrl = URL.createObjectURL(blob);
+          const smart = modeVal === 'auto';
+          const h = makeCmt2Header(safeName, level, smart);
+          payload = { type: 'compress_cmt2', file: compFile, level, smart, headerBytes: h.buffer };
+          transfers = [h.buffer];
         }
+        const { outSize, url, stats } = await runWorkerStreamJob(payload, transfers, useDirect, targetName);
+        progressFill.style.width = '100%';
+        setBadge('', 'In-Browser Engine Ready');
+        statusText.textContent = 'Compression complete.';
+        const vsZstd = (stats.plainZstdTotal > 0)
+          ? fmtPct(stats.plainZstdTotal, outSize) + ' vs Zstd-' + level
+          : 'Level ' + level;
+        const detail = stats.format === 'CMT1' ? 'CMT1 (Rust-compat)' : (formatCounts(stats.counts) || 'CMT2');
+        const note = stats.format === 'CMT2'
+          ? 'Saved ' + stats.chunks + ' indexed chunk(s) inside ' + targetName + '. Searchable directly from the Search .cmt tab.'
+          : 'Saved as classic ' + targetName + ' (compatible with your local Rust server).';
+        showStats([
+          ['Original', fmtBytes(compFile.size)],
+          ['Compressed', fmtBytes(outSize)],
+          ['Change', fmtPct(compFile.size, outSize)],
+          ['vs. Plain Zstd', vsZstd]
+        ], detail + ' — ' + note, url, targetName);
+        addHistory(stats.format + ' L' + level, targetName, compFile.size, outSize, url);
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          statusText.textContent = 'Save cancelled.';
+          setBadge('', 'In-Browser Engine Ready');
+        } else {
+          setBadge('error', 'Failed');
+          statusText.classList.add('error');
+          statusText.textContent = (err && err.message) ? err.message : String(err);
+        }
+      } finally {
+        busy = false;
+        document.getElementById('compBtn').disabled = !compFile;
+      }
+    });
+
+    // DECOMPRESS CLICK
+    document.getElementById('decBtn').addEventListener('click', async () => {
+      if (!decFile || !decInfo || busy) return;
+      const custom = document.getElementById('decOutputName').value.trim();
+      const targetName = custom ? sanitizeName(custom) : decInfo.filename;
+      const useDirect = SUPPORTS_DIRECT_SAVE && document.getElementById('decDirect').checked;
+
+      busy = true;
+      document.getElementById('decBtn').disabled = true;
+      resultBox.style.display = 'none';
+      progressWrap.style.display = 'block';
+      progressFill.style.width = '0%';
+      statusText.classList.remove('error');
+      setBadge('busy', 'Restoring...');
+
+      try {
+        const payload = decInfo.format === 'CMT2'
+          ? { type: 'decompress_cmt2', file: decFile }
+          : { type: 'decompress_stream', file: decFile, legacy: decInfo.format === 'Legacy', dataOffset: decInfo.dataOffset };
+        const { outSize, url, stats } = await runWorkerStreamJob(payload, [], useDirect, targetName);
+        progressFill.style.width = '100%';
+        setBadge('', 'In-Browser Engine Ready');
+        statusText.textContent = 'Restore complete.';
+        const note = stats.crcOk
+          ? 'CRC-32 verified on all ' + stats.chunks + ' chunk(s) (' + formatCounts(stats.counts) + '). Exact byte-for-byte match.'
+          : 'Restored ' + stats.format + ' archive as ' + targetName + '.';
+        showStats([
+          ['Archive', fmtBytes(decFile.size)],
+          ['Restored', fmtBytes(outSize)],
+          ['Format', stats.format],
+          ['Integrity', stats.crcOk ? 'CRC-32 OK' : 'Zstd EOF OK']
+        ], note, url, targetName);
+        addHistory('Restored', targetName, decFile.size, outSize, url);
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          statusText.textContent = 'Save cancelled.';
+          setBadge('', 'In-Browser Engine Ready');
+        } else {
+          setBadge('error', 'Failed');
+          statusText.classList.add('error');
+          statusText.textContent = (err && err.message) ? err.message : String(err);
+        }
+      } finally {
+        busy = false;
+        document.getElementById('decBtn').disabled = !decFile || !decInfo;
+      }
+    });
+
+    // SEARCH CLICK
+    async function runSearch() {
+      const q = document.getElementById('srchQuery').value;
+      if (!srchFile || !q || busy) return;
+      const box = document.getElementById('searchResults');
+      box.innerHTML = ''; box.style.display = 'none';
+      resultBox.style.display = 'none';
+      progressWrap.style.display = 'block';
+      progressFill.style.width = '0%';
+      statusText.classList.remove('error');
+      setBadge('busy', 'Searching...');
+      busy = true;
+      document.getElementById('srchBtn').disabled = true;
+
+      try {
+        const w = getWorker();
+        const res = await new Promise((resolve, reject) => {
+          w.onerror = (ev) => reject(new Error(ev.message || 'Worker error.'));
+          w.onmessage = (ev) => {
+            const m = ev.data;
+            if (m.type === 'stage') statusText.textContent = m.text;
+            else if (m.type === 'progress') {
+              const pct = m.total > 0 ? Math.round((m.processed / m.total) * 100) : 100;
+              progressFill.style.width = pct + '%';
+              statusText.textContent = 'Checking chunk ' + m.processed + ' / ' + m.total + '...';
+            } else if (m.type === 'search_done') resolve(m);
+            else if (m.type === 'error') reject(new Error(m.message));
+          };
+          w.postMessage({
+            type: 'search_cmt2',
+            file: srchFile,
+            query: q,
+            limit: parseInt(document.getElementById('srchLimit').value, 10),
+            caseSensitive: document.getElementById('srchCase').checked
+          });
+        });
 
         progressFill.style.width = '100%';
         setBadge('', 'In-Browser Engine Ready');
+        statusText.textContent = 'Found ' + res.matches.length + ' match(es) in ' + res.elapsedMs + ' ms — scanned ' + res.scanned + ' of ' + res.totalChunks + ' chunk(s), skipped ' + res.skipped + ' without decompressing (' + fmtBytes(res.bytesRead) + ' read vs ' + fmtBytes(srchFile.size) + ' archive).';
 
-        if (itemMode === 'compress') {
-          const ratio = (1 - outputSize / currentFile.size) * 100;
-          statInLabel.textContent = 'Original Size';
-          statOutLabel.textContent = 'Compressed Size';
-          statThirdLabel.textContent = 'Change';
-          statInVal.textContent = formatBytes(currentFile.size);
-          statOutVal.textContent = formatBytes(outputSize);
-          statThirdVal.textContent = ratio >= 0
-            ? '-' + ratio.toFixed(1) + '%'
-            : '+' + Math.abs(ratio).toFixed(1) + '%';
-          resultNote.textContent = writable === null && !downloadUrl
-            ? 'Saved ' + targetName + ' directly to your device with the original filename embedded.'
-            : 'Ready as ' + targetName + '. Original filename is stored inside for easy decompression.';
-          statusText.textContent = 'Compression complete.';
-        } else {
-          statInLabel.textContent = 'Archive Size';
-          statOutLabel.textContent = 'Restored Size';
-          statThirdLabel.textContent = 'Format';
-          statInVal.textContent = formatBytes(currentFile.size);
-          statOutVal.textContent = formatBytes(outputSize);
-          statThirdVal.textContent = cmtInfo.legacy ? 'Legacy .cmt' : 'CMT1';
-          resultNote.textContent = cmtInfo.legacy
-            ? 'Restored legacy archive as ' + targetName + '.'
-            : 'Restored original file: ' + targetName + '.';
-          statusText.textContent = 'Decompression complete.';
+        if (res.matches.length > 0) {
+          const frag = document.createDocumentFragment();
+          for (const m of res.matches) {
+            const row = document.createElement('div');
+            row.className = 'match-row';
+            const meta = document.createElement('span');
+            meta.className = 'match-meta';
+            meta.textContent = '[C' + m.chunk + ':L' + m.line + ']';
+            row.appendChild(meta);
+            row.appendChild(document.createTextNode(m.text));
+            frag.appendChild(row);
+          }
+          box.appendChild(frag);
+          box.style.display = 'block';
         }
-
-        if (downloadUrl) {
-          downloadLink.style.display = 'inline-block';
-          downloadLink.href = downloadUrl;
-          downloadLink.download = targetName;
-          downloadLink.textContent = 'Download ' + targetName;
-        } else {
-          downloadLink.style.display = 'none';
-        }
-
-        resultBox.style.display = 'block';
-        addHistoryItem(itemMode, targetName, currentFile.size, outputSize, downloadUrl);
       } catch (err) {
-        if (writable) {
-          await writable.abort().catch(() => {});
-          writable = null;
-        }
-        blobParts = [];
-        setBadge('error', 'Operation Failed');
+        setBadge('error', 'Search Failed');
         statusText.classList.add('error');
-        statusText.textContent = (err && err.message) ? err.message : 'Operation failed.';
+        statusText.textContent = (err && err.message) ? err.message : String(err);
       } finally {
         busy = false;
-        actionBtn.disabled = false;
+        document.getElementById('srchBtn').disabled = !srchFile;
       }
+    }
+    document.getElementById('srchBtn').addEventListener('click', runSearch);
+    document.getElementById('srchQuery').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
+
+    // MEDIA STUDIO
+    document.getElementById('subPhoto').addEventListener('click', () => {
+      document.getElementById('subPhoto').classList.add('active');
+      document.getElementById('subVideo').classList.remove('active');
+      document.getElementById('mediaPhotoPane').style.display = 'block';
+      document.getElementById('mediaVideoPane').style.display = 'none';
+      resultBox.style.display = 'none';
+    });
+    document.getElementById('subVideo').addEventListener('click', () => {
+      document.getElementById('subVideo').classList.add('active');
+      document.getElementById('subPhoto').classList.remove('active');
+      document.getElementById('mediaPhotoPane').style.display = 'none';
+      document.getElementById('mediaVideoPane').style.display = 'block';
+      resultBox.style.display = 'none';
+      updateVideoCmd();
+    });
+
+    const imgQ = document.getElementById('imgQuality');
+    const imgFmt = document.getElementById('imgFormat');
+    imgQ.addEventListener('input', () => { document.getElementById('imgQualityVal').textContent = imgQ.value; });
+    imgFmt.addEventListener('change', () => {
+      const isPng = imgFmt.value === 'image/png';
+      imgQ.disabled = isPng;
+      document.getElementById('imgWarn').innerHTML = isPng
+        ? '<strong>Pixel-lossless PNG re-save:</strong> Stores exact pixels, not original JPEG bytes. Already-lossy JPG/WebP photos usually grow bigger as PNG.'
+        : '<strong>Visually similar (lossy):</strong> WebP/JPEG re-encoding discards fine detail and <strong>cannot restore the original bytes</strong>. For bit-exact lossless JPEG shrinking (~22% smaller), use the local Rust engine with <code>lepton_jpeg v0.5.9</code>.';
+    });
+
+    wireDrop(document.getElementById('imgDrop'), document.getElementById('imgFileInput'), (f) => {
+      imgFile = f;
+      document.getElementById('imgName').textContent = f.name;
+      document.getElementById('imgSize').textContent = fmtBytes(f.size);
+      document.getElementById('imgSelected').style.display = 'flex';
+      document.getElementById('imgBtn').disabled = false;
+      document.getElementById('oxipngBtn').disabled = !(f.name.toLowerCase().endsWith('.png') || f.type === 'image/png');
+    });
+
+    async function canEncodeWebp() {
+      if (webpCanvasOk !== null) return webpCanvasOk;
+      const c = document.createElement('canvas');
+      c.width = 1; c.height = 1;
+      webpCanvasOk = await new Promise((res) => {
+        c.toBlob((blob) => res(Boolean(blob && blob.type === 'image/webp')), 'image/webp', 0.8);
+      });
+      return webpCanvasOk;
+    }
+
+    document.getElementById('imgBtn').addEventListener('click', async () => {
+      if (!imgFile || busy) return;
+      busy = true;
+      resultBox.style.display = 'none';
+      progressWrap.style.display = 'block';
+      progressFill.style.width = '40%';
+      statusText.classList.remove('error');
+      statusText.textContent = 'Encoding photo locally...';
+      setBadge('busy', 'Processing photo...');
+
+      try {
+        let mime = imgFmt.value;
+        let fallbackNote = '';
+        if (mime === 'image/webp' && !(await canEncodeWebp())) {
+          mime = 'image/jpeg';
+          fallbackNote = ' (Browser does not support Canvas WebP encoding — fell back to JPEG.)';
+        }
+        const bmp = await createImageBitmap(imgFile);
+        const maxW = parseInt(document.getElementById('imgMaxW').value, 10);
+        let tw = bmp.width, th = bmp.height;
+        if (maxW > 0 && tw > maxW) {
+          th = Math.round(th * (maxW / tw));
+          tw = maxW;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = tw; canvas.height = th;
+        const ctx = canvas.getContext('2d');
+        if (mime === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, tw, th); }
+        ctx.drawImage(bmp, 0, 0, tw, th);
+        bmp.close();
+
+        const q = parseInt(imgQ.value, 10) / 100;
+        const blob = await new Promise((res, rej) => {
+          canvas.toBlob((b) => b ? res(b) : rej(new Error('Canvas encoding failed.')), mime, mime === 'image/png' ? undefined : q);
+        });
+        const extMap = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' };
+        const stem = sanitizeName(imgFile.name).replace(/\.[^.]+$/, '');
+        const outName = stem + '_opt.' + extMap[mime];
+        const url = URL.createObjectURL(blob);
+
+        progressFill.style.width = '100%';
+        setBadge('', 'In-Browser Engine Ready');
+        statusText.textContent = 'Done.';
+        const grew = blob.size >= imgFile.size ? ' Output is larger than original — consider keeping the original or lowering quality.' : '';
+        showStats([
+          ['Original', fmtBytes(imgFile.size)],
+          ['Output', fmtBytes(blob.size)],
+          ['Change', fmtPct(imgFile.size, blob.size)],
+          ['Resolution', tw + '×' + th]
+        ], (mime === 'image/png' ? 'Pixel-lossless PNG re-save.' : 'Visually similar (lossy).') + fallbackNote + grew, url, outName);
+        addHistory(mime === 'image/png' ? 'PNG Lossless' : 'Lossy Photo', outName, imgFile.size, blob.size, url);
+      } catch (err) {
+        setBadge('error', 'Failed');
+        statusText.classList.add('error');
+        statusText.textContent = err.message || String(err);
+      } finally {
+        busy = false;
+      }
+    });
+
+    document.getElementById('oxipngBtn').addEventListener('click', async () => {
+      if (!imgFile || busy) return;
+      busy = true;
+      resultBox.style.display = 'none';
+      progressWrap.style.display = 'block';
+      progressFill.style.width = '30%';
+      statusText.classList.remove('error');
+      statusText.textContent = 'Loading Oxipng WASM from jsDelivr...';
+      setBadge('busy', 'Optimizing PNG...');
+      try {
+        const mod = await import('https://cdn.jsdelivr.net/npm/@jsquash/oxipng@2.3.0/+esm');
+        const optimise = mod.optimise || (mod.default && mod.default.optimise);
+        if (typeof optimise !== 'function') throw new Error('Oxipng module requires manual .wasm hosting in this browser.');
+        const srcBuf = await imgFile.arrayBuffer();
+        const outBuf = await optimise(srcBuf, { level: 3 });
+        const blob = new Blob([outBuf], { type: 'image/png' });
+        const useOrig = blob.size >= imgFile.size;
+        const finalBlob = useOrig ? imgFile : blob;
+        const outName = sanitizeName(imgFile.name).replace(/\.png$/i, '') + '_oxipng.png';
+        const url = URL.createObjectURL(finalBlob);
+        progressFill.style.width = '100%';
+        setBadge('', 'In-Browser Engine Ready');
+        statusText.textContent = 'PNG optimization complete.';
+        showStats([
+          ['Original', fmtBytes(imgFile.size)],
+          ['Candidate', fmtBytes(blob.size)],
+          ['Change', fmtPct(imgFile.size, finalBlob.size)],
+          ['Mode', 'Oxipng L3']
+        ], useOrig ? 'Original PNG was already smaller — kept original bytes.' : 'Pixel-lossless PNG optimized (metadata/byte layout may differ).', url, outName);
+        addHistory('Oxipng PNG', outName, imgFile.size, finalBlob.size, url);
+      } catch (err) {
+        setBadge('error', 'Oxipng Unavailable');
+        statusText.classList.add('error');
+        statusText.textContent = 'Oxipng WASM could not load directly from CDN (' + (err.message || err) + '). Use the Canvas tab above or run oxipng in Rust locally.';
+      } finally {
+        busy = false;
+      }
+    });
+
+    function updateVideoCmd() {
+      const codec = document.getElementById('vidCodec').value;
+      const preset = document.getElementById('vidPreset').value;
+      const scale = document.getElementById('vidScale').value;
+      const inp = document.getElementById('vidInput').value.trim() || 'input.mp4';
+      const stem = inp.replace(/\.[^.]+$/, '');
+      const vf = (scale !== '0' && codec !== 'ffv1') ? ' -vf "scale=-2:' + scale + '"' : '';
+      let cmd = '';
+      if (codec === 'hevc') {
+        const crf = preset === 'high' ? 24 : preset === 'small' ? 32 : 28;
+        cmd = 'ffmpeg -i "' + inp + '" -c:v libx265 -crf ' + crf + ' -preset medium -tag:v hvc1' + vf + ' -c:a copy "' + stem + '_hevc.mp4"';
+      } else if (codec === 'av1') {
+        const crf = preset === 'high' ? 25 : preset === 'small' ? 36 : 30;
+        cmd = 'ffmpeg -i "' + inp + '" -c:v libsvtav1 -crf ' + crf + ' -preset 6 -svtav1-params keyint=10s:tune=0:enable-overlays=1:scd=1:scm=0' + vf + ' -c:a libopus "' + stem + '_av1.mkv"';
+      } else if (codec === 'h264') {
+        const crf = preset === 'high' ? 18 : preset === 'small' ? 27 : 23;
+        cmd = 'ffmpeg -i "' + inp + '" -c:v libx264 -crf ' + crf + ' -preset medium' + vf + ' -c:a copy "' + stem + '_h264.mp4"';
+      } else {
+        cmd = 'ffmpeg -i "' + inp + '" -c:v ffv1 -level 3 -g 1 -slicecrc 1 -c:a copy "' + stem + '_lossless.mkv"';
+      }
+      document.getElementById('vidScale').disabled = codec === 'ffv1';
+      document.getElementById('vidPreset').disabled = codec === 'ffv1';
+      document.getElementById('vidCmd').textContent = cmd;
+    }
+    ['vidCodec', 'vidPreset', 'vidScale', 'vidInput'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', updateVideoCmd);
+      document.getElementById(id).addEventListener('input', updateVideoCmd);
+    });
+    updateVideoCmd();
+
+    document.getElementById('copyCmdBtn').addEventListener('click', async () => {
+      const cmd = document.getElementById('vidCmd').textContent;
+      await navigator.clipboard.writeText(cmd);
+      document.getElementById('copyCmdBtn').textContent = 'Copied!';
+      setTimeout(() => { document.getElementById('copyCmdBtn').textContent = 'Copy PowerShell FFmpeg Command'; }, 1500);
     });
   </script>
 </body>
